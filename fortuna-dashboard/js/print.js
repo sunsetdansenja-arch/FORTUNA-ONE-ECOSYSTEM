@@ -166,57 +166,49 @@ td.c{text-align:center}td.a{text-align:right;white-space:nowrap}
 
 function printExpenses(){
   const list=getFilteredExpenses();
-  const R=n=>rupiah(n);
-  const E=printEscape;
-  const hasTransfer=list.some(x=>String(x.METODE_TRANSAKSI||'').toUpperCase()==='TRANSFER');
-  const methods=hasTransfer?['CASH','QRIS','TRANSFER']:['CASH','QRIS'];
-  const isDebit=x=>String(x.KATEGORI||'').toUpperCase()==='DEBIT';   // selain DEBIT dihitung KREDIT (pilihan form hanya DEBIT/KREDIT)
-
-  const inByMethod={CASH:0,QRIS:0,TRANSFER:0};
-  let inOther=0,out=0;
+  const R=n=>rupiah(n), E=printEscape;
+  const methods=['CASH','QRIS','TRANSFER'];
+  const debitBy={CASH:0,QRIS:0,TRANSFER:0}, creditBy={CASH:0,QRIS:0,TRANSFER:0};
+  let debitOther=0,creditOther=0;
+  const isDebit=x=>String(x.KATEGORI||'').toUpperCase()==='DEBIT';
   list.forEach(x=>{
-    const n=expenseReportAmount(x.NOMINAL);
-    if(isDebit(x)){
-      const m=String(x.METODE_TRANSAKSI||'').toUpperCase();
-      if(m in inByMethod)inByMethod[m]+=n;else inOther+=n;
-    }else out+=n;
+    const n=expenseReportAmount(x.NOMINAL), m=String(x.METODE_TRANSAKSI||'').toUpperCase();
+    const target=isDebit(x)?debitBy:creditBy;
+    if(Object.prototype.hasOwnProperty.call(target,m))target[m]+=n;
+    else if(isDebit(x))debitOther+=n; else creditOther+=n;
   });
-  const totalIn=inByMethod.CASH+inByMethod.QRIS+inByMethod.TRANSFER+inOther;
-  const saldo=totalIn-out;
+  const totalDebit=Object.values(debitBy).reduce((s,n)=>s+n,0)+debitOther;
+  const totalCredit=Object.values(creditBy).reduce((s,n)=>s+n,0)+creditOther;
+  const saldo=totalDebit-totalCredit;
 
-  // Tahun / bulan / tanggal dari data yang dicetak (satu hari -> "10"; beberapa hari -> "10 - 12")
   const days=[...new Set(list.map(x=>expenseReportDay(x.TANGGAL)).filter(Boolean))].sort();
   const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   const uniq=a=>[...new Set(a)];
-  const years=uniq(days.map(d=>d.slice(0,4)));
-  const months=uniq(days.map(d=>MONTHS[+d.slice(5,7)-1]));
+  const years=uniq(days.map(d=>d.slice(0,4))), monthsLabel=uniq(days.map(d=>MONTHS[+d.slice(5,7)-1]));
   const dayNums=days.length>1?days[0].slice(8,10)+' - '+days[days.length-1].slice(8,10):(days[0]||'-').slice(8,10)||'-';
-  const info=[['Tahun',years.join(' - ')||'-'],['Bulan',months.join(' - ')||'-'],['Tanggal',dayNums]];
-
-  const sumRows=[['Total Cash',inByMethod.CASH],['Total Qris',inByMethod.QRIS]];
-  if(hasTransfer)sumRows.push(['Total Transfer',inByMethod.TRANSFER]);
-  if(inOther)sumRows.push(['Total Lainnya',inOther]);
-  sumRows.push(['Total Pengeluaran',out]);
-
-  const mCols=methods.length;
+  const info=[['Tahun',years.join(' - ')||'-'],['Bulan',monthsLabel.join(' - ')||'-'],['Tanggal',dayNums]];
+  const sumRows=[
+    ['DEBIT — Cash',debitBy.CASH],['DEBIT — QRIS',debitBy.QRIS],['DEBIT — Transfer',debitBy.TRANSFER],
+    ...(debitOther?[['DEBIT — Metode lainnya',debitOther]]:[]),['TOTAL DEBIT',totalDebit],
+    ['KREDIT — Cash',creditBy.CASH],['KREDIT — QRIS',creditBy.QRIS],['KREDIT — Transfer',creditBy.TRANSFER],
+    ...(creditOther?[['KREDIT — Metode lainnya',creditOther]]:[]),['TOTAL KREDIT',totalCredit]
+  ];
   const rows=list.map((x,i)=>{
-    const n=expenseReportAmount(x.NOMINAL);
-    const debit=isDebit(x);
-    const m=String(x.METODE_TRANSAKSI||'').toUpperCase();
+    const n=expenseReportAmount(x.NOMINAL), debit=isDebit(x), m=String(x.METODE_TRANSAKSI||'').toUpperCase();
     const cells=methods.map(k=>`<td class="a">${m===k?R(n):''}</td>`).join('');
+    const other=methods.includes(m)?'':R(n);
     return `<tr><td class="c">${i+1}</td><td class="c">${expenseReportDate(expenseReportDay(x.TANGGAL))}</td><td>${E(x.EXPENSE_ID||'-')}</td><td>${E(x.KETERANGAN||'-')}</td>
-      <td class="c">${debit?'DEBIT':''}</td><td class="c">${debit?'':'KREDIT'}</td>${cells}</tr>`;
-  }).join('')||`<tr><td colspan="${6+mCols}" class="c">Tidak ada expense yang cocok.</td></tr>`;
-
+      <td class="c">${debit?'DEBIT':''}</td><td class="c">${debit?'':'KREDIT'}</td>${cells}<td class="a">${other}</td></tr>`;
+  }).join('')||'<tr><td colspan="10" class="c">Tidak ada transaksi yang cocok.</td></tr>';
   const html=`<h1>Laporan Harian Keuangan Fortuna Laundry</h1>
   <div class="top">
     <table class="info">${info.map(r=>`<tr><td>${r[0]}</td><td>:</td><td>${E(r[1])}</td></tr>`).join('')}</table>
     <table class="sum">${sumRows.map(r=>`<tr><td>${r[0]}</td><td>:</td><td class="v">${R(r[1])}</td></tr>`).join('')}
-      <tr class="t"><td>Total Saldo</td><td>:</td><td class="v">${R(saldo)}</td></tr></table>
+      <tr class="t"><td>SALDO BERSIH</td><td>:</td><td class="v">${R(saldo)}</td></tr></table>
   </div>
   <table class="rep"><thead>
-    <tr><th rowspan="2">No</th><th rowspan="2">Tanggal</th><th rowspan="2">ID</th><th rowspan="2">Keterangan</th><th colspan="2">Kategori</th><th colspan="${mCols}">Metode/Nominal</th></tr>
-    <tr><th>DEBIT</th><th>KREDIT</th>${methods.map(k=>`<th>${k==='QRIS'?'QRIS':k}</th>`).join('')}</tr>
+    <tr><th rowspan="2">No</th><th rowspan="2">Tanggal</th><th rowspan="2">ID</th><th rowspan="2">Keterangan</th><th colspan="2">Kategori</th><th colspan="4">Metode/Nominal</th></tr>
+    <tr><th>DEBIT</th><th>KREDIT</th>${methods.map(k=>`<th>${k}</th>`).join('')}<th>LAINNYA</th></tr>
   </thead><tbody>${rows}</tbody></table>
   <div class="foot">Dicetak dari Fortuna Laundry Dashboard • ${new Date().toLocaleString('id-ID')}</div>`;
   openExpenseReport(html,'Laporan Harian Keuangan — Fortuna Laundry');
