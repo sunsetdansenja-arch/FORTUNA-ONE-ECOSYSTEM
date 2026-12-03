@@ -395,7 +395,15 @@ function printFinance() {
     <tr><td><b>Profit (omset − pengeluaran)</b></td><td class="amount">-</td><td class="amount">-</td><td class="amount"><b>${R(all.omset - expTotal)}</b></td></tr>
     <tr><td><b>Saldo kas bersih (diterima − pengeluaran)</b></td><td class="amount">-</td><td class="amount">-</td><td class="amount"><b>${R(all.paid - expTotal)}</b></td></tr>
   </tbody></table>`;
-  const methods = `<table><thead><tr><th>Metode (pemasukan diterima, ${esc(finScopeLabel())})</th><th class="amount">Nominal</th></tr></thead><tbody>${FIN_METHODS.map(m => `<tr><td>${m}</td><td class="amount">${R(a.methods[m])}</td></tr>`).join('')}</tbody></table>`;
+  const creditMethods = { CASH: 0, QRIS: 0, TRANSFER: 0 };
+  exps.forEach(e => {
+    const method = String(e.METODE_TRANSAKSI || 'CASH').toUpperCase();
+    if (creditMethods[method] !== undefined) creditMethods[method] += finMoney(e.NOMINAL);
+  });
+  const cashFlow = `<table><thead><tr><th>Metode</th><th class="amount">Debit • Uang Masuk</th><th class="amount">Kredit • Uang Keluar</th><th class="amount">Selisih</th></tr></thead><tbody>
+    ${FIN_METHODS.map(m => `<tr><td><b>${m}</b></td><td class="amount">${R(a.methods[m])}</td><td class="amount">${isAll ? R(creditMethods[m]) : '-'}</td><td class="amount">${isAll ? R(a.methods[m] - creditMethods[m]) : '-'}</td></tr>`).join('')}
+    <tr><td><b>TOTAL</b></td><td class="amount"><b>${R(a.paid)}</b></td><td class="amount"><b>${isAll ? R(expTotal) : '-'}</b></td><td class="amount"><b>${isAll ? R(a.paid - expTotal) : '-'}</b></td></tr>
+  </tbody></table><p class="note">Debit dihitung dari order berstatus LUNAS. Kredit dihitung dari pengeluaran berdasarkan metode transaksi.</p>`;
   const tx = scoped.slice().sort((x, y) => (finOrderDate(x) || '').localeCompare(finOrderDate(y) || '')).map((o, i) => {
     const id = finIdentity(o);
     return `<tr class="${finIsPaid(o) ? 'paid' : ''}"><td class="no">${i + 1}</td><td class="tgl">${finFmtDate(finOrderDate(o))}</td><td>#${esc(o.ORDER_ID)}</td><td>${esc(o.NAMA || '-')}</td><td>${id.type === 'INSTANSI' ? esc(id.instansi) : 'Reguler'}</td><td>${esc(o.PAKET || '-')}</td><td>${esc(finMethodOf(o) || '-')}</td><td>${finIsPaid(o) ? 'LUNAS' : 'BELUM LUNAS'}</td><td class="amount">${R(finOrderTotal(o))}</td></tr>`;
@@ -406,6 +414,6 @@ function printFinance() {
   openPrintDocument(
     'Laporan Keuangan — Fortuna Laundry',
     finPeriodLabel() + ' • Tampilan: ' + finScopeLabel(),
-    '<h1 style="margin-top:8px">Ringkasan</h1>' + summary + '<h1 style="margin-top:10px">Metode Pembayaran</h1>' + methods + '<h1 style="margin-top:10px">Transaksi Penjualan</h1>' + txTable + (isAll ? '<h1 style="margin-top:10px">Pengeluaran</h1>' + expTable : '')
+    '<h1 style="margin-top:8px">Ringkasan</h1>' + summary + '<h1 style="margin-top:10px">Rincian Debit &amp; Kredit per Metode</h1>' + cashFlow + '<h1 style="margin-top:10px">Detail Transaksi Debit (Order)</h1>' + txTable + (isAll ? '<h1 style="margin-top:10px">Detail Transaksi Kredit (Pengeluaran)</h1>' + expTable : '')
   );
 }
