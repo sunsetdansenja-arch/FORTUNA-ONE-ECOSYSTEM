@@ -139,22 +139,22 @@ function openExpenseReport(html,title){
   w.document.open();
   w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${printEscape(title)}</title>
 <style>
-@page{size:A4;margin:10mm}
+@page{size:A4 landscape;margin:8mm}
 *{box-sizing:border-box}
 body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:0;font-size:10px;line-height:1.2}
 h1{font-size:14px;text-align:center;margin:0 0 10px;font-weight:800}
-.top{display:flex;justify-content:space-between;gap:16px;margin-bottom:10px}
+.top{display:grid;grid-template-columns:minmax(180px,1fr) minmax(420px,2fr);gap:14px;align-items:start;margin-bottom:10px}
 .info,.sum{border-collapse:collapse}
 .info td{padding:1px 4px}
-.sum td{padding:1px 6px}
+.sum{width:100%;font-size:9px}.sum td{padding:3px 6px;border-bottom:1px solid #e5e7eb}.sum td:first-child{white-space:nowrap}.sum td.v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sum td.v{text-align:right;white-space:nowrap;min-width:90px}
-.sum tr.t td{font-weight:800;border-top:1px solid #000}
-table.rep{width:100%;border-collapse:collapse}
-table.rep th,table.rep td{border:1px solid #000;padding:2px 4px;vertical-align:middle}
+.sum tr.t td{font-weight:800;border-top:2px solid #000;background:#f1f5f3}
+table.rep{width:100%;border-collapse:collapse;table-layout:fixed}
+table.rep th,table.rep td{border:1px solid #000;padding:3px 5px;vertical-align:middle;overflow-wrap:anywhere}
 table.rep th{background:#f1f1f1;text-align:center;font-weight:700}
 table.rep thead{display:table-header-group}
 table.rep tr{page-break-inside:avoid}
-td.c{text-align:center}td.a{text-align:right;white-space:nowrap}
+td.c{text-align:center}td.a{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .note{margin-top:10px;border:1px solid #000;padding:4px 6px}
 .foot{margin-top:8px;color:#666;font-size:9px}
 @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
