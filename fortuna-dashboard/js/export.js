@@ -74,7 +74,7 @@ function buildExpenseReportSheet(list) {
     (isDebit(r)?debitBy:creditBy)[key]+=receiptParseMoney(r.NOMINAL);
   });
   const totalDebit=Object.values(debitBy).reduce((s,n)=>s+n,0),totalCredit=Object.values(creditBy).reduce((s,n)=>s+n,0);
-  const days=[...new Set(list.map(r=>String(r.TANGGAL||'').slice(0,10)).filter(d=>/^\\d{4}-\\d{2}-\\d{2}$/.test(d)))].sort();
+  const days=[...new Set(list.map(r=>String(r.TANGGAL||'').slice(0,10)).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
   const uniq=a=>[...new Set(a)];
   const info=[['Tahun',uniq(days.map(d=>d.slice(0,4))).join(' - ')||'-'],['Bulan',uniq(days.map(d=>MONTHS[+d.slice(5,7)-1])).join(' - ')||'-'],['Tanggal',days.length>1?days[0].slice(8,10)+' - '+days[days.length-1].slice(8,10):(days[0]?days[0].slice(8,10):'-')]];
   const cells=[],merges=[],put=(r,c,spec)=>cells.push([r,c,spec]),ref=(r,c)=>xlCol(c)+r;
@@ -108,7 +108,7 @@ function buildExpenseReportSheet(list) {
   put(hdr+1,4,{t:'s',v:'DEBIT',s:8});put(hdr+1,5,{t:'s',v:'KREDIT',s:8});colsMethods.forEach((k,i)=>put(hdr+1,mStart+i,{t:'s',v:k,s:8}));
   list.forEach((r,i)=>{
     const row=first+i,debit=isDebit(r),m=String(r.METODE_TRANSAKSI||'').toUpperCase(),key=methods.includes(m)?m:'LAINNYA',day=String(r.TANGGAL||'').slice(0,10);
-    put(row,0,{t:'n',v:i+1,s:10});put(row,1,/^\\d{4}-\\d{2}-\\d{2}$/.test(day)?{t:'d',v:day,s:11}:{t:'s',v:String(r.TANGGAL||''),s:10});
+    put(row,0,{t:'n',v:i+1,s:10});put(row,1,/^\d{4}-\d{2}-\d{2}$/.test(day)?{t:'d',v:day,s:11}:{t:'s',v:String(r.TANGGAL||''),s:10});
     put(row,2,{t:'s',v:String(r.EXPENSE_ID||''),s:9});put(row,3,{t:'s',v:String(r.KETERANGAN||''),s:9});
     put(row,4,debit?{t:'s',v:'DEBIT',s:10}:{t:'b',s:10});put(row,5,debit?{t:'b',s:10}:{t:'s',v:'KREDIT',s:10});
     colsMethods.forEach((k,j)=>put(row,mStart+j,k===key?{t:'n',v:receiptParseMoney(r.NOMINAL),s:12}:{t:'b',s:12}));
