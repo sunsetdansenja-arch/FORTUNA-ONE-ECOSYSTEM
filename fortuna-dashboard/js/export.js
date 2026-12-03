@@ -63,90 +63,58 @@ function buildExpenseExport() {
 // Sheet 'Laporan Harian': tata letak sama dengan Cetak / PDF.
 // DEBIT = pemasukan per metode, selain DEBIT = KREDIT (pengeluaran). Total memakai rumus Excel (nilai cache ikut disimpan).
 function buildExpenseReportSheet(list) {
-  const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  const isDebit = r => String(r.KATEGORI || '').toUpperCase() === 'DEBIT';
-  const hasTransfer = list.some(r => String(r.METODE_TRANSAKSI || '').toUpperCase() === 'TRANSFER');
-  const methods = hasTransfer ? ['CASH', 'QRIS', 'TRANSFER'] : ['CASH', 'QRIS'];
-  const inBy = { CASH: 0, QRIS: 0, TRANSFER: 0 };
-  let inOther = 0, out = 0;
-  list.forEach(r => {
-    const n = receiptParseMoney(r.NOMINAL), m = String(r.METODE_TRANSAKSI || '').toUpperCase();
-    if (isDebit(r)) { if (m in inBy) inBy[m] += n; else inOther += n; } else out += n;
+  const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const isDebit=r=>String(r.KATEGORI||'').toUpperCase()==='DEBIT';
+  const methods=['CASH','QRIS','TRANSFER'];
+  const hasOther=list.some(r=>!methods.includes(String(r.METODE_TRANSAKSI||'').toUpperCase()));
+  const colsMethods=hasOther?[...methods,'LAINNYA']:methods;
+  const debitBy={CASH:0,QRIS:0,TRANSFER:0,LAINNYA:0},creditBy={CASH:0,QRIS:0,TRANSFER:0,LAINNYA:0};
+  list.forEach(r=>{
+    const m=String(r.METODE_TRANSAKSI||'').toUpperCase(), key=methods.includes(m)?m:'LAINNYA';
+    (isDebit(r)?debitBy:creditBy)[key]+=receiptParseMoney(r.NOMINAL);
   });
-  const days = [...new Set(list.map(r => String(r.TANGGAL || '').slice(0, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
-  const uniq = a => [...new Set(a)];
-  const info = [
-    ['Tahun', uniq(days.map(d => d.slice(0, 4))).join(' - ') || '-'],
-    ['Bulan', uniq(days.map(d => MONTHS[+d.slice(5, 7) - 1])).join(' - ') || '-'],
-    ['Tanggal', days.length > 1 ? days[0].slice(8, 10) + ' - ' + days[days.length - 1].slice(8, 10) : (days[0] ? days[0].slice(8, 10) : '-')]
+  const totalDebit=Object.values(debitBy).reduce((s,n)=>s+n,0),totalCredit=Object.values(creditBy).reduce((s,n)=>s+n,0);
+  const days=[...new Set(list.map(r=>String(r.TANGGAL||'').slice(0,10)).filter(d=>/^\\d{4}-\\d{2}-\\d{2}$/.test(d)))].sort();
+  const uniq=a=>[...new Set(a)];
+  const info=[['Tahun',uniq(days.map(d=>d.slice(0,4))).join(' - ')||'-'],['Bulan',uniq(days.map(d=>MONTHS[+d.slice(5,7)-1])).join(' - ')||'-'],['Tanggal',days.length>1?days[0].slice(8,10)+' - '+days[days.length-1].slice(8,10):(days[0]?days[0].slice(8,10):'-')]];
+  const cells=[],merges=[],put=(r,c,spec)=>cells.push([r,c,spec]),ref=(r,c)=>xlCol(c)+r;
+  const mStart=6,lastCol=mStart+colsMethods.length-1;
+  put(1,0,{t:'s',v:'Laporan Harian Keuangan Fortuna Laundry',s:6});merges.push('A1:'+ref(1,lastCol));
+  const sumRows=[
+    ...colsMethods.map(k=>({label:'DEBIT — '+k,val:debitBy[k],key:'D_'+k,cat:'DEBIT',method:k})),
+    {label:'TOTAL DEBIT',val:totalDebit,key:'TD',style:14},
+    ...colsMethods.map(k=>({label:'KREDIT — '+k,val:creditBy[k],key:'K_'+k,cat:'KREDIT',method:k})),
+    {label:'TOTAL KREDIT',val:totalCredit,key:'TK',style:14},
+    {label:'SALDO BERSIH',val:totalDebit-totalCredit,key:'BAL',style:14}
   ];
-  const cells = [], merges = [];
-  const put = (r, c, spec) => cells.push([r, c, spec]);
-  const ref = (r, c) => xlCol(c) + r;
-  const lastCol = 5 + methods.length;                 // A..D teks, E/F kategori, lalu kolom metode
-  const mStart = 6;
-
-  // Judul
-  put(1, 0, { t: 's', v: 'Laporan Harian Keuangan Fortuna Laundry', s: 6 });
-  merges.push('A1:' + ref(1, lastCol));
-
-  // Posisi tabel
-  const sumCount = 2 + methods.length + (inOther ? 1 : 0) + 1;     // pemasukan per metode (+lainnya) + pengeluaran + saldo
-  const hdr = Math.max(5, 2 + sumCount) + 2;
-  const first = hdr + 2, last = hdr + 1 + list.length;
-  const rng = c => ref(first, c) + ':' + ref(last, c);
-
-  // Info kiri
-  info.forEach((it, i) => { put(3 + i, 0, { t: 's', v: it[0], s: 0 }); put(3 + i, 2, { t: 's', v: ': ' + it[1], s: 0 }); });
-
-  // Ringkasan kanan (label di kolom E, nilai digabung G..akhir)
-  let sr = 3;
-  const sumRef = {};
-  const sumRow = (label, val, formula, style, key) => {
-    put(sr, 4, { t: 's', v: label, s: style === 14 ? 15 : 0 });
-    put(sr, mStart, { t: formula ? 'f' : 'n', v: val, f: formula, s: style });
-    for (let c = mStart + 1; c <= lastCol; c++) put(sr, c, { t: 'b', s: style });
-    merges.push(ref(sr, mStart) + ':' + ref(sr, lastCol));
-    sumRef[key] = ref(sr, mStart);
-    sr++;
+  const hdr=Math.max(5,2+sumRows.length)+2,first=hdr+2,last=hdr+1+list.length,rng=c=>ref(first,c)+':'+ref(last,c);
+  info.forEach((it,i)=>{put(3+i,0,{t:'s',v:it[0],s:0});put(3+i,2,{t:'s',v:': '+it[1],s:0});});
+  let sr=3;const sumRef={};
+  const sumRow=(item)=>{
+    put(sr,4,{t:'s',v:item.label,s:item.style===14?15:0});
+    let formula=null;
+    if(item.cat){const methodIndex=colsMethods.indexOf(item.method);formula=list.length?'SUMIFS('+rng(mStart+methodIndex)+','+rng(4)+',"'+item.cat+'")':null;}
+    else if(item.key==='TD')formula=colsMethods.map(k=>sumRef['D_'+k]).join('+');
+    else if(item.key==='TK')formula=colsMethods.map(k=>sumRef['K_'+k]).join('+');
+    else if(item.key==='BAL')formula=sumRef.TD+'-'+sumRef.TK;
+    put(sr,mStart,{t:formula?'f':'n',v:item.val,f:formula,s:item.style===14?14:13});
+    for(let c=mStart+1;c<=lastCol;c++)put(sr,c,{t:'b',s:item.style===14?14:13});
+    merges.push(ref(sr,mStart)+':'+ref(sr,lastCol));sumRef[item.key]=ref(sr,mStart);sr++;
   };
-  methods.forEach((k, i) => sumRow('Total ' + (k === 'QRIS' ? 'Qris' : k === 'CASH' ? 'Cash' : 'Transfer'), inBy[k],
-    list.length ? 'SUMIF(' + rng(4) + ',"DEBIT",' + rng(mStart + i) + ')' : null, 13, k));
-  if (inOther) sumRow('Total Lainnya', inOther, null, 13, 'OTHER');
-  sumRow('Total Pengeluaran', out,
-    list.length ? methods.map((k, i) => 'SUMIF(' + rng(5) + ',"KREDIT",' + rng(mStart + i) + ')').join('+') : null, 13, 'OUT');
-  const inKeys = [...methods, ...(inOther ? ['OTHER'] : [])];
-  sumRow('Total Saldo', inBy.CASH + inBy.QRIS + inBy.TRANSFER + inOther - out,
-    list.length ? inKeys.map(k => sumRef[k]).join('+') + '-' + sumRef.OUT : null, 14, 'SALDO');
-
-  // Header tabel (2 tingkat)
-  ['No', 'Tanggal', 'ID', 'Keterangan'].forEach((h, c) => {
-    put(hdr, c, { t: 's', v: h, s: 8 }); put(hdr + 1, c, { t: 'b', s: 8 });
-    merges.push(ref(hdr, c) + ':' + ref(hdr + 1, c));
+  sumRows.forEach(sumRow);
+  ['No','Tanggal','ID','Keterangan'].forEach((h,c)=>{put(hdr,c,{t:'s',v:h,s:8});put(hdr+1,c,{t:'b',s:8});merges.push(ref(hdr,c)+':'+ref(hdr+1,c));});
+  put(hdr,4,{t:'s',v:'Kategori',s:8});put(hdr,5,{t:'b',s:8});merges.push(ref(hdr,4)+':'+ref(hdr,5));
+  put(hdr,mStart,{t:'s',v:'Metode/Nominal',s:8});for(let c=mStart+1;c<=lastCol;c++)put(hdr,c,{t:'b',s:8});merges.push(ref(hdr,mStart)+':'+ref(hdr,lastCol));
+  put(hdr+1,4,{t:'s',v:'DEBIT',s:8});put(hdr+1,5,{t:'s',v:'KREDIT',s:8});colsMethods.forEach((k,i)=>put(hdr+1,mStart+i,{t:'s',v:k,s:8}));
+  list.forEach((r,i)=>{
+    const row=first+i,debit=isDebit(r),m=String(r.METODE_TRANSAKSI||'').toUpperCase(),key=methods.includes(m)?m:'LAINNYA',day=String(r.TANGGAL||'').slice(0,10);
+    put(row,0,{t:'n',v:i+1,s:10});put(row,1,/^\\d{4}-\\d{2}-\\d{2}$/.test(day)?{t:'d',v:day,s:11}:{t:'s',v:String(r.TANGGAL||''),s:10});
+    put(row,2,{t:'s',v:String(r.EXPENSE_ID||''),s:9});put(row,3,{t:'s',v:String(r.KETERANGAN||''),s:9});
+    put(row,4,debit?{t:'s',v:'DEBIT',s:10}:{t:'b',s:10});put(row,5,debit?{t:'b',s:10}:{t:'s',v:'KREDIT',s:10});
+    colsMethods.forEach((k,j)=>put(row,mStart+j,k===key?{t:'n',v:receiptParseMoney(r.NOMINAL),s:12}:{t:'b',s:12}));
   });
-  put(hdr, 4, { t: 's', v: 'Kategori', s: 8 }); put(hdr, 5, { t: 'b', s: 8 }); merges.push(ref(hdr, 4) + ':' + ref(hdr, 5));
-  put(hdr, mStart, { t: 's', v: 'Metode/Nominal', s: 8 });
-  for (let c = mStart + 1; c <= lastCol; c++) put(hdr, c, { t: 'b', s: 8 });
-  merges.push(ref(hdr, mStart) + ':' + ref(hdr, lastCol));
-  put(hdr + 1, 4, { t: 's', v: 'DEBIT', s: 8 }); put(hdr + 1, 5, { t: 's', v: 'KREDIT', s: 8 });
-  methods.forEach((k, i) => put(hdr + 1, mStart + i, { t: 's', v: k, s: 8 }));
-
-  // Baris data
-  list.forEach((r, i) => {
-    const row = first + i, debit = isDebit(r), m = String(r.METODE_TRANSAKSI || '').toUpperCase();
-    const day = String(r.TANGGAL || '').slice(0, 10);
-    put(row, 0, { t: 'n', v: i + 1, s: 10 });
-    put(row, 1, /^\d{4}-\d{2}-\d{2}$/.test(day) ? { t: 'd', v: day, s: 11 } : { t: 's', v: String(r.TANGGAL || ''), s: 10 });
-    put(row, 2, { t: 's', v: String(r.EXPENSE_ID || ''), s: 9 });
-    put(row, 3, { t: 's', v: String(r.KETERANGAN || ''), s: 9 });
-    put(row, 4, debit ? { t: 's', v: 'DEBIT', s: 10 } : { t: 'b', s: 10 });
-    put(row, 5, debit ? { t: 'b', s: 10 } : { t: 's', v: 'KREDIT', s: 10 });
-    methods.forEach((k, j) => put(row, mStart + j, m === k ? { t: 'n', v: receiptParseMoney(r.NOMINAL), s: 12 } : { t: 'b', s: 12 }));
-  });
-
-  const ketW = Math.min(Math.max(...list.map(r => String(r.KETERANGAN || '').length), 14) + 2, 45);
-  const cols = [5, 12, 16, ketW, 10, 10, ...methods.map(() => 15)];
-  return { title: 'Laporan Harian', grid: { cols, cells, merges }, header: [], rows: [] };
+  const ketW=Math.min(Math.max(...list.map(r=>String(r.KETERANGAN||'').length),14)+2,45);
+  return {title:'Laporan Harian',grid:{cols:[5,12,16,ketW,10,10,...colsMethods.map(()=>15)],cells,merges},header:[],rows:[]};
 }
 
 /* ---------- CSV ---------- */
