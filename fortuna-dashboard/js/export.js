@@ -113,8 +113,8 @@ function buildExpenseReportSheet(list) {
     put(row,4,debit?{t:'s',v:'DEBIT',s:10}:{t:'b',s:10});put(row,5,debit?{t:'b',s:10}:{t:'s',v:'KREDIT',s:10});
     colsMethods.forEach((k,j)=>put(row,mStart+j,k===key?{t:'n',v:receiptParseMoney(r.NOMINAL),s:12}:{t:'b',s:12}));
   });
-  const ketW=Math.min(Math.max(...list.map(r=>String(r.KETERANGAN||'').length),14)+2,45);
-  return {title:'Laporan Harian',grid:{cols:[5,12,16,ketW,10,10,...colsMethods.map(()=>15)],cells,merges},header:[],rows:[]};
+  const ketW=Math.min(Math.max(...list.map(r=>String(r.KETERANGAN||'').length),14)+2,32);
+  return {title:'Laporan Harian',grid:{cols:[5,12,16,ketW,10,10,...colsMethods.map(()=>13)],cells,merges},header:[],rows:[]};
 }
 
 /* ---------- CSV ---------- */
@@ -197,7 +197,7 @@ function xlGridXml(sheet) {
     xml += `<row r="${r}">` + byRow[r].sort((a, b) => a[0] - b[0]).map(([c, sp]) => one(r, c, sp)).join('') + '</row>';
   });
   xml += '</sheetData>' + (g.merges.length ? `<mergeCells count="${g.merges.length}">` + g.merges.map(m => `<mergeCell ref="${m}"/>`).join('') + '</mergeCells>' : '')
-    + '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
+    + '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
   return xml;
 }
 function xlSheetXml(sheet) {
