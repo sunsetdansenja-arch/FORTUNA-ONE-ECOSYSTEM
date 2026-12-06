@@ -93,7 +93,7 @@ function buildExpenseReportSheet(list) {
   const sumRow=(item)=>{
     put(sr,4,{t:'s',v:item.label,s:item.style===14?15:0});
     let formula=null;
-    if(item.cat){const methodIndex=colsMethods.indexOf(item.method);formula=list.length?'SUMIFS('+rng(mStart+methodIndex)+','+rng(4)+',"'+item.cat+'")':null;}
+    if(item.cat){const methodIndex=colsMethods.indexOf(item.method);formula=list.length?'SUMIFS('+rng(mStart+methodIndex)+','+rng(item.cat==='DEBIT'?4:5)+',"'+item.cat+'")':null;}
     else if(item.key==='TD')formula=colsMethods.map(k=>sumRef['D_'+k]).join('+');
     else if(item.key==='TK')formula=colsMethods.map(k=>sumRef['K_'+k]).join('+');
     else if(item.key==='BAL')formula=sumRef.TD+'-'+sumRef.TK;
