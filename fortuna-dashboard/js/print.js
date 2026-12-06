@@ -143,12 +143,16 @@ function openExpenseReport(html,title){
 *{box-sizing:border-box}
 body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:0;font-size:10px;line-height:1.2}
 h1{font-size:14px;text-align:center;margin:0 0 10px;font-weight:800}
-.top{display:grid;grid-template-columns:minmax(180px,1fr) minmax(420px,2fr);gap:14px;align-items:start;margin-bottom:10px}
-.info,.sum{border-collapse:collapse}
-.info td{padding:1px 4px}
-.sum{width:100%;font-size:9px}.sum td{padding:3px 6px;border-bottom:1px solid #e5e7eb}.sum td:first-child{white-space:nowrap}.sum td.v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.sum td.v{text-align:right;white-space:nowrap;min-width:90px}
-.sum tr.t td{font-weight:800;border-top:2px solid #000;background:#f1f5f3}
+.report-head{margin-bottom:6px}
+.period{font-size:9px;color:#475569;margin-bottom:5px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:5px}
+.kpi{border:1px solid #cbd5d1;padding:4px 7px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kpi b{font-size:9px;white-space:nowrap}.kpi strong{font-size:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi.balance{background:#f1f5f3;border-color:#64756d}
+.method-summary{width:100%;border-collapse:collapse;font-size:8.5px;margin-bottom:7px}
+.method-summary td{padding:2px 5px;border-bottom:1px solid #e5e7eb}
+.method-summary td:nth-child(2),.method-summary td:nth-child(5){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.method-summary td:nth-child(3){width:12px;border:0}
 table.rep{width:100%;border-collapse:collapse;table-layout:fixed}
 table.rep th,table.rep td{border:1px solid #000;padding:3px 5px;vertical-align:middle;overflow-wrap:anywhere}
 table.rep th{background:#f1f1f1;text-align:center;font-weight:700}
@@ -187,11 +191,9 @@ function printExpenses(){
   const years=uniq(days.map(d=>d.slice(0,4))), monthsLabel=uniq(days.map(d=>MONTHS[+d.slice(5,7)-1]));
   const dayNums=days.length>1?days[0].slice(8,10)+' - '+days[days.length-1].slice(8,10):(days[0]||'-').slice(8,10)||'-';
   const info=[['Tahun',years.join(' - ')||'-'],['Bulan',monthsLabel.join(' - ')||'-'],['Tanggal',dayNums]];
-  const sumRows=[
-    ['DEBIT — Cash',debitBy.CASH],['DEBIT — QRIS',debitBy.QRIS],['DEBIT — Transfer',debitBy.TRANSFER],
-    ...(debitOther?[['DEBIT — Metode lainnya',debitOther]]:[]),['TOTAL DEBIT',totalDebit],
-    ['KREDIT — Cash',creditBy.CASH],['KREDIT — QRIS',creditBy.QRIS],['KREDIT — Transfer',creditBy.TRANSFER],
-    ...(creditOther?[['KREDIT — Metode lainnya',creditOther]]:[]),['TOTAL KREDIT',totalCredit]
+  const methodRows=[
+    ['Cash',debitBy.CASH,creditBy.CASH],['QRIS',debitBy.QRIS,creditBy.QRIS],['Transfer',debitBy.TRANSFER,creditBy.TRANSFER],
+    ...(debitOther||creditOther?[['Lainnya',debitOther,creditOther]]:[])
   ];
   const rows=list.map((x,i)=>{
     const n=expenseReportAmount(x.NOMINAL), debit=isDebit(x), m=String(x.METODE_TRANSAKSI||'').toUpperCase();
@@ -201,10 +203,14 @@ function printExpenses(){
       <td class="c">${debit?'DEBIT':''}</td><td class="c">${debit?'':'KREDIT'}</td>${cells}<td class="a">${other}</td></tr>`;
   }).join('')||'<tr><td colspan="10" class="c">Tidak ada transaksi yang cocok.</td></tr>';
   const html=`<h1>Laporan Harian Keuangan Fortuna Laundry</h1>
-  <div class="top">
-    <table class="info">${info.map(r=>`<tr><td>${r[0]}</td><td>:</td><td>${E(r[1])}</td></tr>`).join('')}</table>
-    <table class="sum">${sumRows.map(r=>`<tr><td>${r[0]}</td><td>:</td><td class="v">${R(r[1])}</td></tr>`).join('')}
-      <tr class="t"><td>SALDO BERSIH</td><td>:</td><td class="v">${R(saldo)}</td></tr></table>
+  <div class="report-head">
+    <div class="period">Periode: ${E(monthsLabel.join(' / ')||'-')} ${E(years.join(' / ')||'')} · Tanggal: ${E(dayNums)}</div>
+    <div class="kpis">
+      <div class="kpi"><b>TOTAL DEBIT</b><strong>${R(totalDebit)}</strong></div>
+      <div class="kpi"><b>TOTAL KREDIT</b><strong>${R(totalCredit)}</strong></div>
+      <div class="kpi balance"><b>SALDO BERSIH</b><strong>${R(saldo)}</strong></div>
+    </div>
+    <table class="method-summary"><tbody>${methodRows.map(r=>`<tr><td>Debit — ${r[0]}</td><td>${R(r[1])}</td><td></td><td>Kredit — ${r[0]}</td><td>${R(r[2])}</td></tr>`).join('')}</tbody></table>
   </div>
   <table class="rep"><thead>
     <tr><th rowspan="2">No</th><th rowspan="2">Tanggal</th><th rowspan="2">ID</th><th rowspan="2">Keterangan</th><th colspan="2">Kategori</th><th colspan="4">Metode/Nominal</th></tr>
