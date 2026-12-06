@@ -63,51 +63,48 @@ function buildExpenseExport() {
 // Sheet 'Laporan Harian': tata letak sama dengan Cetak / PDF.
 // DEBIT = pemasukan per metode, selain DEBIT = KREDIT (pengeluaran). Total memakai rumus Excel (nilai cache ikut disimpan).
 function buildExpenseReportSheet(list) {
-  const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   const isDebit=r=>String(r.KATEGORI||'').toUpperCase()==='DEBIT';
   const methods=['CASH','QRIS','TRANSFER'];
-  const hasOther=list.some(r=>!methods.includes(String(r.METODE_TRANSAKSI||'').toUpperCase()));
+  const methodKey=r=>{const m=String(r.METODE_TRANSAKSI||'').trim().toUpperCase();return methods.includes(m)?m:'LAINNYA';};
+  const hasOther=list.some(r=>methodKey(r)==='LAINNYA');
   const colsMethods=hasOther?[...methods,'LAINNYA']:methods;
   const debitBy={CASH:0,QRIS:0,TRANSFER:0,LAINNYA:0},creditBy={CASH:0,QRIS:0,TRANSFER:0,LAINNYA:0};
-  list.forEach(r=>{
-    const m=String(r.METODE_TRANSAKSI||'').toUpperCase(), key=methods.includes(m)?m:'LAINNYA';
-    (isDebit(r)?debitBy:creditBy)[key]+=receiptParseMoney(r.NOMINAL);
-  });
+  list.forEach(r=>{(isDebit(r)?debitBy:creditBy)[methodKey(r)]+=receiptParseMoney(r.NOMINAL);});
   const totalDebit=Object.values(debitBy).reduce((s,n)=>s+n,0),totalCredit=Object.values(creditBy).reduce((s,n)=>s+n,0);
   const days=[...new Set(list.map(r=>String(r.TANGGAL||'').slice(0,10)).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
-  const uniq=a=>[...new Set(a)];
-  const info=[['Tahun',uniq(days.map(d=>d.slice(0,4))).join(' - ')||'-'],['Bulan',uniq(days.map(d=>MONTHS[+d.slice(5,7)-1])).join(' - ')||'-'],['Tanggal',days.length>1?days[0].slice(8,10)+' - '+days[days.length-1].slice(8,10):(days[0]?days[0].slice(8,10):'-')]];
+  const fmtDate=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'-';
+  const period=days.length?fmtDate(days[0])+(days.length>1?' — '+fmtDate(days[days.length-1]):''):'-';
   const cells=[],merges=[],put=(r,c,spec)=>cells.push([r,c,spec]),ref=(r,c)=>xlCol(c)+r;
   const mStart=6,lastCol=mStart+colsMethods.length-1;
+  const merge=(r,c1,c2)=>{if(c2>c1)merges.push(ref(r,c1)+':'+ref(r,c2));};
   put(1,0,{t:'s',v:'Laporan Harian Keuangan Fortuna Laundry',s:6});merges.push('A1:'+ref(1,lastCol));
-  const sumRows=[
-    ...colsMethods.map(k=>({label:'DEBIT — '+k,val:debitBy[k],key:'D_'+k,cat:'DEBIT',method:k})),
-    {label:'TOTAL DEBIT',val:totalDebit,key:'TD',style:14},
-    ...colsMethods.map(k=>({label:'KREDIT — '+k,val:creditBy[k],key:'K_'+k,cat:'KREDIT',method:k})),
-    {label:'TOTAL KREDIT',val:totalCredit,key:'TK',style:14},
-    {label:'SALDO BERSIH',val:totalDebit-totalCredit,key:'BAL',style:14}
+  put(2,0,{t:'s',v:'PERIODE',s:5});put(2,1,{t:'s',v:period,s:5});merge(2,1,5);
+  const hdr=11,first=hdr+2,last=hdr+1+list.length,rng=c=>ref(first,c)+':'+ref(last,c);
+  const totalDefs=[
+    {label:'TOTAL DEBIT',value:totalDebit,c1:0,c2:1,formula:null},
+    {label:'TOTAL KREDIT',value:totalCredit,c1:3,c2:4,formula:null},
+    {label:'SALDO BERSIH',value:totalDebit-totalCredit,c1:6,c2:lastCol,formula:null}
   ];
-  const hdr=Math.max(5,2+sumRows.length)+2,first=hdr+2,last=hdr+1+list.length,rng=c=>ref(first,c)+':'+ref(last,c);
-  info.forEach((it,i)=>{put(3+i,0,{t:'s',v:it[0],s:0});put(3+i,2,{t:'s',v:': '+it[1],s:0});});
-  let sr=3;const sumRef={};
-  const sumRow=(item)=>{
-    put(sr,4,{t:'s',v:item.label,s:item.style===14?15:0});
-    let formula=null;
-    if(item.cat){const methodIndex=colsMethods.indexOf(item.method);formula=list.length?'SUMIFS('+rng(mStart+methodIndex)+','+rng(item.cat==='DEBIT'?4:5)+',"'+item.cat+'")':null;}
-    else if(item.key==='TD')formula=colsMethods.map(k=>sumRef['D_'+k]).join('+');
-    else if(item.key==='TK')formula=colsMethods.map(k=>sumRef['K_'+k]).join('+');
-    else if(item.key==='BAL')formula=sumRef.TD+'-'+sumRef.TK;
-    put(sr,mStart,{t:formula?'f':'n',v:item.val,f:formula,s:item.style===14?14:13});
-    for(let c=mStart+1;c<=lastCol;c++)put(sr,c,{t:'b',s:item.style===14?14:13});
-    merges.push(ref(sr,mStart)+':'+ref(sr,lastCol));sumRef[item.key]=ref(sr,mStart);sr++;
-  };
-  sumRows.forEach(sumRow);
+  totalDefs.forEach(k=>{put(3,k.c1,{t:'s',v:k.label,s:15});merge(3,k.c1,k.c2);});
+  const methodRows=['CASH','QRIS','TRANSFER','LAINNYA'];
+  methodRows.forEach((method,i)=>{
+    const r=6+i,label=method==='LAINNYA'?'Lainnya':method,idx=colsMethods.indexOf(method);
+    put(r,0,{t:'s',v:'DEBIT — '+label,s:0});merge(r,0,1);
+    put(r,2,{t:list.length&&idx>=0?'f':'n',v:debitBy[method],f:list.length&&idx>=0?'SUMIFS('+rng(mStart+idx)+','+rng(4)+',"DEBIT")':null,s:13});merge(r,2,3);
+    put(r,4,{t:'s',v:'KREDIT — '+label,s:0});merge(r,4,5);
+    put(r,6,{t:list.length&&idx>=0?'f':'n',v:creditBy[method],f:list.length&&idx>=0?'SUMIFS('+rng(mStart+idx)+','+rng(5)+',"KREDIT")':null,s:13});merge(r,6,lastCol);
+  });
+  const drefs=methodRows.filter(k=>colsMethods.includes(k)).map(k=>ref(6+methodRows.indexOf(k),2));
+  const krefs=methodRows.filter(k=>colsMethods.includes(k)).map(k=>ref(6+methodRows.indexOf(k),6));
+  put(4,0,{t:'f',v:totalDebit,f:drefs.join('+'),s:14});merge(4,0,1);
+  put(4,3,{t:'f',v:totalCredit,f:krefs.join('+'),s:14});merge(4,3,4);
+  put(4,6,{t:'f',v:totalDebit-totalCredit,f:ref(4,0)+'-'+ref(4,3),s:14});merge(4,6,lastCol);
   ['No','Tanggal','ID','Keterangan'].forEach((h,c)=>{put(hdr,c,{t:'s',v:h,s:8});put(hdr+1,c,{t:'b',s:8});merges.push(ref(hdr,c)+':'+ref(hdr+1,c));});
-  put(hdr,4,{t:'s',v:'Kategori',s:8});put(hdr,5,{t:'b',s:8});merges.push(ref(hdr,4)+':'+ref(hdr,5));
+  put(hdr,4,{t:'s',v:'Kategori',s:8});put(hdr,5,{t:'b',s:8});merges.push(ref(hdr,4)+':'+ref(hdr+1,5));
   put(hdr,mStart,{t:'s',v:'Metode/Nominal',s:8});for(let c=mStart+1;c<=lastCol;c++)put(hdr,c,{t:'b',s:8});merges.push(ref(hdr,mStart)+':'+ref(hdr,lastCol));
   put(hdr+1,4,{t:'s',v:'DEBIT',s:8});put(hdr+1,5,{t:'s',v:'KREDIT',s:8});colsMethods.forEach((k,i)=>put(hdr+1,mStart+i,{t:'s',v:k,s:8}));
   list.forEach((r,i)=>{
-    const row=first+i,debit=isDebit(r),m=String(r.METODE_TRANSAKSI||'').toUpperCase(),key=methods.includes(m)?m:'LAINNYA',day=String(r.TANGGAL||'').slice(0,10);
+    const row=first+i,debit=isDebit(r),key=methodKey(r),day=String(r.TANGGAL||'').slice(0,10);
     put(row,0,{t:'n',v:i+1,s:10});put(row,1,/^\d{4}-\d{2}-\d{2}$/.test(day)?{t:'d',v:day,s:11}:{t:'s',v:String(r.TANGGAL||''),s:10});
     put(row,2,{t:'s',v:String(r.EXPENSE_ID||''),s:9});put(row,3,{t:'s',v:String(r.KETERANGAN||''),s:9});
     put(row,4,debit?{t:'s',v:'DEBIT',s:10}:{t:'b',s:10});put(row,5,debit?{t:'b',s:10}:{t:'s',v:'KREDIT',s:10});
