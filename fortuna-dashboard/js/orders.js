@@ -23,7 +23,9 @@ const INSTITUTION_CATALOG={
     'SARUNG':'3000',
     'SARUNG BANTAL':'3000'
   },
-  PUSPOMAD:{'EXPRESS 1':'15000','+ HANGER':'5000'}
+  PUSPOMAD:{'EXPRESS 1':'15000','+ HANGER':'5000'},
+  DIKTUBASUS:{'EXPRESS 1':'25000','KAOS':'3000','KAOS KAKI':'3000','CELANA PENDEK':'3000','CD':'3000','HANDUK':'3000','SARUNG':'3000','SARUNG BANTAL':'3000'},
+  CABAREG:{'EXPRESS 1':'25000','KAOS':'3000','KAOS KAKI':'3000','CELANA PENDEK':'3000','CD':'3000','HANDUK':'3000','SARUNG':'3000','SARUNG BANTAL':'3000'}
 };
 function institutionFixedPackage(instansi,paket){
   const name=String(paket||'').trim().toUpperCase();
@@ -39,7 +41,7 @@ function institutionPackagePrice(instansi,paket){
 }
 function institutionPackageSize(instansi,paket){
   if(instansi==='SECATA'&&String(paket||'').trim().toUpperCase()==='PDL SET')return 2;
-  if(instansi==='SECABA'&&String(paket||'').trim().toUpperCase()==='EXPRESS 1')return 5;
+  if(['SECABA','DIKTUBASUS','CABAREG'].includes(instansi)&&String(paket||'').trim().toUpperCase()==='EXPRESS 1')return 5;
   return 1;
 }
 function institutionDefaultQuantity(instansi,paket){
@@ -50,7 +52,7 @@ function institutionItemAmount(instansi,paket,quantity){
   if(!price)return 0;
   const qty=Math.max(0,Math.round(Number(quantity)||0));
   const size=institutionPackageSize(instansi,paket);
-  if(instansi==='SECABA'&&String(paket||'').trim().toUpperCase()==='EXPRESS 1')return Math.round(qty*price/size);
+  if(['SECABA','DIKTUBASUS','CABAREG'].includes(instansi)&&String(paket||'').trim().toUpperCase()==='EXPRESS 1')return Math.round(qty*price/size);
   if(institutionFixedPackage(instansi,paket))return qty>0?price:0;
   return qty*price;
 }
@@ -95,7 +97,7 @@ function packageOptionLabel(name){
 
 function institutionPackageLabel(instansi,paket,price){
   const amount=rupiah(price);
-  if(instansi==='SECABA'&&String(paket||'').trim().toUpperCase()==='EXPRESS 1'){
+  if(['SECABA','DIKTUBASUS','CABAREG'].includes(instansi)&&String(paket||'').trim().toUpperCase()==='EXPRESS 1'){
     return paket+' — '+rupiah(Math.round(Number(price)/institutionPackageSize(instansi,paket)))+' / PCS';
   }
   if(institutionFixedPackage(instansi,paket)){
@@ -280,14 +282,14 @@ function getOrderType(order){
   );
 
   // Prioritaskan ITEM_ID, karena ORDER_ID baru bersifat numerik global.
-  for (const instansi of ['SECATA', 'SECABA', 'PUSPOMAD']) {
+  for (const instansi of ['SECATA', 'SECABA', 'PUSPOMAD', 'DIKTUBASUS', 'CABAREG']) {
     if (itemIds.some(itemId => itemId.startsWith(instansi + '-'))) {
       return { type: 'INSTANSI', instansi };
     }
   }
 
   // Kompatibilitas untuk data lama yang memakai ORDER_ID ber-prefix.
-  for (const instansi of ['SECATA', 'SECABA', 'PUSPOMAD']) {
+  for (const instansi of ['SECATA', 'SECABA', 'PUSPOMAD', 'DIKTUBASUS', 'CABAREG']) {
     if (id.startsWith(instansi + '-')) {
       return { type: 'INSTANSI', instansi };
     }
@@ -297,7 +299,7 @@ function getOrderType(order){
   const explicitType = String(source.JENIS_ORDER || '').trim().toUpperCase();
   const explicitInstansi = String(source.NAMA_INSTANSI || '').trim().toUpperCase();
   if (explicitType === 'INSTANSI' &&
-      ['SECATA', 'SECABA', 'PUSPOMAD'].includes(explicitInstansi)) {
+      ['SECATA', 'SECABA', 'PUSPOMAD', 'DIKTUBASUS', 'CABAREG'].includes(explicitInstansi)) {
     return { type: 'INSTANSI', instansi: explicitInstansi };
   }
 
