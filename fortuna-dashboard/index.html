@@ -44,7 +44,7 @@
   <div class="flex justify-between items-center mb-4"><div><h2 class="font-extrabold text-lg">Order Baru</h2><p id="orderFormSubtitle" class="text-xs text-slate-500 mt-0.5">Order pelanggan umum.</p></div></div>
   <form onsubmit="draftOrder(event)" class="order-form">
    <div class="order-form-main space-y-4">
-    <div id="institutionField" class="hidden"><label class="block"><span class="label">INSTANSI</span><select id="f-instansi" class="input"><option value="SECATA">SECATA / DIKMATA</option><option value="SECABA">SECABA / DIKMABA</option><option value="PUSPOMAD">PUSPOMAD</option></select></label></div>
+    <div id="institutionField" class="hidden"><label class="block"><span class="label">INSTANSI</span><select id="f-instansi" class="input"><option value="SECATA">SECATA / DIKMATA</option><option value="SECABA">SECABA / DIKMABA</option><option value="PUSPOMAD">PUSPOMAD</option><option value="DIKTUBASUS">DIKTUBASUS</option><option value="CABAREG">CABAREG</option></select></label></div>
     <div class="grid md:grid-cols-2 gap-4"><label class="block"><span class="label">NAMA</span><input id="f-nama" required class="input" placeholder="Nama pelanggan"></label><label class="block"><span class="label">NO WHATSAPP</span><input id="f-wa" class="input" placeholder="08xxxxxxxxxx"></label></div>
     <div class="flex justify-between items-center"><span id="packageLabel" class="label">PAKET</span><button type="button" onclick="addPackage()" class="add-package-btn text-xs font-black text-[#0F5A47]"><i class="fa-solid fa-plus mr-1"></i>Tambah Paket</button></div>
     <div id="packageRows" class="space-y-3"></div>
@@ -145,7 +145,7 @@
         <button type="button" data-fin-scope="REGULER" onclick="finSetScope('REGULER')"><i class="fa-solid fa-user"></i><span>Reguler</span></button>
         <button type="button" data-fin-scope="INSTANSI" onclick="finSetScope('INSTANSI')"><i class="fa-solid fa-building"></i><span>Instansi</span></button>
       </div>
-      <label id="finInstWrap" class="date-field hidden"><span>Instansi</span><select id="finInst" class="input" onchange="finSetInst(this.value)"><option value="ALL">Semua instansi</option><option value="SECATA">SECATA / DIKMATA</option><option value="SECABA">SECABA / DIKMABA</option><option value="PUSPOMAD">PUSPOMAD</option></select></label>
+      <label id="finInstWrap" class="date-field hidden"><span>Instansi</span><select id="finInst" class="input" onchange="finSetInst(this.value)"><option value="ALL">Semua instansi</option><option value="SECATA">SECATA / DIKMATA</option><option value="SECABA">SECABA / DIKMABA</option><option value="PUSPOMAD">PUSPOMAD</option><option value="DIKTUBASUS">DIKTUBASUS</option><option value="CABAREG">CABAREG</option></select></label>
       <button type="button" onclick="printFinance()" class="btn bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold text-xs whitespace-nowrap ml-auto" title="Cetak / PDF"><i class="fa-solid fa-print mr-1"></i>Cetak / PDF</button>
     </div>
     <div id="finPeriodLabel" class="fin-period"></div>
