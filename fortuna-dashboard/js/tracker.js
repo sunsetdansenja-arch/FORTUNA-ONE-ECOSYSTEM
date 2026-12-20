@@ -48,7 +48,7 @@ function renderKgTracker(){
 async function saveKgRecord(ev){
   ev.preventDefault();
   const instansi=$('kg-instansi').value,berat=Number(String($('kg-berat').value).replace(',','.')),tanggal=$('kg-tanggal').value;
-  if(!KG_INSTITUTIONS.includes(instansi)||!Number.isFinite(berat)||berat<=0||!/^\\d{4}-\\d{2}-\\d{2}$/.test(tanggal)){toast('Lengkapi instansi, berat, dan tanggal.',false);return;}
+  if(!KG_INSTITUTIONS.includes(instansi)||!Number.isFinite(berat)||berat<=0||!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)){toast('Lengkapi instansi, berat, dan tanggal.',false);return;}
   const b=$('kgSaveBtn');b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin mr-1"></i>Menyimpan...';
   try{
     await api('instansi_weight_save',{INSTANSI:instansi,TOTAL_BERAT:berat,TANGGAL:tanggal});
