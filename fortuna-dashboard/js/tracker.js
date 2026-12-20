@@ -43,7 +43,7 @@ function renderKgTracker(){
   const rows=[...kgTrackerRows].sort((a,b)=>b.TANGGAL.localeCompare(a.TANGGAL));
   if($('kgHistoryCount'))$('kgHistoryCount').textContent=rows.length+' data';
   if(!$('kgHistoryRows'))return;
-  $('kgHistoryRows').innerHTML=rows.length?rows.map(r=>'<tr class="border-t border-slate-100"><td class="px-4 py-3 text-sm whitespace-nowrap">'+esc(kgDateLabel(r.TANGGAL))+'</td><td class="px-4 py-3 text-sm font-bold">'+esc(r.INSTANSI)+'</td><td class="px-4 py-3 text-sm text-right font-extrabold tabular-nums">'+kgFormat(r.TOTAL_BERAT)+' KG</td><td class="px-4 py-3 text-right">'+(r.id!==null&&r.id!==''?'<button type="button" onclick="deleteKgRecord('+JSON.stringify(String(r.id))+')" class="btn inline-flex items-center gap-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg px-3 py-2 text-xs font-extrabold" aria-label="Hapus catatan KG"><i class="fa-solid fa-trash-can"></i><span>Hapus</span></button>':'<span class="text-xs text-slate-400">ID tidak tersedia</span>')+'</td></tr>').join(''):'<tr><td colspan="4" class="px-4 py-8 text-center text-sm text-slate-400">Belum ada catatan KG.</td></tr>';
+  $('kgHistoryRows').innerHTML=rows.length?rows.map(r=>'<tr class="border-t border-slate-100"><td class="px-4 py-3 text-sm whitespace-nowrap">'+esc(kgDateLabel(r.TANGGAL))+'</td><td class="px-4 py-3 text-sm font-bold">'+esc(r.INSTANSI)+'</td><td class="px-4 py-3 text-sm text-right font-extrabold tabular-nums">'+kgFormat(r.TOTAL_BERAT)+' KG</td><td class="px-4 py-3 text-right">'+(r.id!==null&&r.id!==''?'<button type="button" data-kg-delete="'+esc(String(r.id))+'" class="btn inline-flex items-center gap-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg px-3 py-2 text-xs font-extrabold" aria-label="Hapus catatan KG"><i class="fa-solid fa-trash-can"></i><span>Hapus</span></button>':'<span class="text-xs text-slate-400">ID tidak tersedia</span>')+'</td></tr>').join(''):'<tr><td colspan="4" class="px-4 py-8 text-center text-sm text-slate-400">Belum ada catatan KG.</td></tr>';
 }
 async function deleteKgRecord(id){
   if(id===null||id===undefined||String(id).trim()===''){toast('ID catatan tidak ditemukan.',false);return;}
@@ -52,7 +52,7 @@ async function deleteKgRecord(id){
   const confirmed=window.confirm('Hapus catatan KG ini?\\n\\n'+record.INSTANSI+' • '+kgFormat(record.TOTAL_BERAT)+' KG • '+kgDateLabel(record.TANGGAL)+'\\n\\nData yang dihapus tidak bisa dikembalikan.');
   if(!confirmed)return;
   try{
-    await api('instansi_delete',{id});
+    await api('instansi_delete',{id:Number(id)});
     toast('Catatan KG berhasil dihapus.');
     await loadKgTracker();
   }catch(e){
@@ -71,4 +71,15 @@ async function saveKgRecord(ev){
   }catch(e){console.error('KG Tracker save error:',e);toast('Gagal menyimpan catatan: '+e.message,false);}
   finally{b.disabled=false;b.innerHTML='<i class="fa-solid fa-floppy-disk mr-1"></i>Simpan Catatan';}
 }
-document.addEventListener('DOMContentLoaded',()=>{if($('kg-tanggal'))$('kg-tanggal').value=kgTodayWIB();});
+document.addEventListener('DOMContentLoaded',()=>{
+  if($('kg-tanggal'))$('kg-tanggal').value=kgTodayWIB();
+  const history=$('kgHistoryRows');
+  if(history&&!history.dataset.deleteBound){
+    history.dataset.deleteBound='1';
+    history.addEventListener('click',event=>{
+      const button=event.target.closest('[data-kg-delete]');
+      if(!button)return;
+      deleteKgRecord(button.dataset.kgDelete);
+    });
+  }
+});
