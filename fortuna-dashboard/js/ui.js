@@ -29,9 +29,9 @@ function showOpsView(view){
   $('opsNavList').classList.toggle('active',view==='list');
   document.querySelector('.ops-toolbar .mode-seg')?.classList.toggle('hidden',view==='list');
   if(view==='list'){
-    document.getElementById('orderListInstitution')?.classList.toggle('active',orderMode==='INSTANSI');
-    document.getElementById('orderListRegular')?.classList.toggle('active',orderMode==='REGULER');
-    document.getElementById('orderModeAll')?.classList.toggle('active',orderMode==='ALL');
+    document.getElementById('orderListInstitution')?.classList.toggle('active',orderListMode==='INSTANSI');
+    document.getElementById('orderListRegular')?.classList.toggle('active',orderListMode==='REGULER');
+    document.getElementById('orderModeAll')?.classList.toggle('active',orderListMode==='ALL');
     renderSummary();
     renderOrders();
   }
