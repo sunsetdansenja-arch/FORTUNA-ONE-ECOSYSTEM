@@ -219,3 +219,12 @@ function printExpenses(){
   <div class="foot">Dicetak dari Fortuna Laundry Dashboard • ${new Date().toLocaleString('id-ID')}</div>`;
   openExpenseReport(html,'Laporan Harian Keuangan — Fortuna Laundry');
 }
+
+function printKgReport(){
+  const data=buildKgExportData();
+  if(!data.rows.length){toast('Tidak ada data KG sesuai filter.',false);return;}
+  const from=$('kgDateFrom')?.value||'',to=$('kgDateTo')?.value||'',inst=$('kgInstitutionFilter')?.value||'ALL';
+  const rows=data.rows.map((r,i)=>'<tr><td class="no">'+(i+1)+'</td><td class="tgl">'+printEscape(kgDateLabel(r.TANGGAL))+'</td><td>'+printEscape(r.INSTANSI)+'</td><td class="amount">'+printEscape(kgFormat(r.TOTAL_BERAT))+' KG</td><td>'+printEscape(r.KETERANGAN||'—')+'</td></tr>').join('');
+  const subtitle=data.rows.length+' catatan • Instansi: '+inst+' • Periode: '+(from?kgDateLabel(from):'Awal')+' s/d '+(to?kgDateLabel(to):'Sekarang');
+  openPrintDocument('Laporan Total Kilogram — Fortuna Laundry',subtitle,'<table><thead><tr><th class="no">No</th><th>Tanggal</th><th>Instansi</th><th class="amount">Total Berat</th><th>Keterangan</th></tr></thead><tbody>'+rows+'</tbody></table><div class="total">Total berat: '+printEscape(kgFormat(data.total))+' KG</div>','');
+}
