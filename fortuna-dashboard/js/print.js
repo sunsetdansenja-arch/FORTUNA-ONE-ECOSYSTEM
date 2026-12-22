@@ -20,7 +20,7 @@ function openPrintDocument(title, subtitle, bodyHtml, note){
 <title>${printEscape(title)}</title>
 <style>
 :root{--fs:11px;--fs-lg:12px}
-@page{size:A4;margin:8mm 10mm}
+@page{size:A4 landscape;margin:9mm 10mm}
 *{box-sizing:border-box}
 body{font-family:Arial,Helvetica,sans-serif;color:#17201c;margin:0;font-size:var(--fs);line-height:1.15}
 h1{font-size:var(--fs-lg);margin:0 0 2px;font-weight:800}
@@ -38,7 +38,7 @@ td.tgl{white-space:nowrap}
 .note{margin-top:8px;border:1px solid #dfe5e1;border-radius:3px;padding:4px 6px;page-break-inside:avoid}
 .note b{display:block;font-size:var(--fs);margin-bottom:2px}
 .note div{white-space:pre-wrap;font-size:var(--fs)}
-.footer{margin-top:8px;color:#94a3b8;font-size:var(--fs)}
+.footer{margin-top:8px;color:#94a3b8;font-size:var(--fs)}\n.kg-report{margin-top:14px;page-break-inside:auto}.kg-report h2{font-size:12px;margin:0 0 2px;font-weight:800}.kg-meta{font-size:9px;color:#64748b;margin-bottom:5px}.kg-table{table-layout:fixed}.kg-table th,.kg-table td{padding:4px 6px;font-size:10px}.kg-table th{text-align:left}.kg-table td.center{text-align:center}.kg-table td.nowrap{white-space:nowrap}.kg-table td.kg-note{white-space:pre-wrap;overflow-wrap:anywhere}.kg-total{text-align:right;font-weight:800;font-size:11px;margin-top:5px}
 @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
 <h1>${printEscape(title)}</h1><div class="meta">${printEscape(subtitle)}</div>
@@ -55,7 +55,7 @@ function collectPrintOrders(){
   const q=String($('search')?.value||'').trim().toLowerCase();
   const dateFrom=$('orderDateFrom')?.value||'';
   const dateTo=$('orderDateTo')?.value||'';
-  const activeMode=typeof orderMode!=='undefined'?orderMode:'REGULER';
+  const activeMode=typeof orderListMode!=='undefined'?orderListMode:'REGULER';
   const list=(orders||[]).filter(o=>{
     const items=o.items||[];
     const identity=typeof getOrderType==='function'?getOrderType(o):{type:'REGULER',instansi:''};
@@ -75,7 +75,9 @@ function collectPrintOrders(){
 }
 
 // Langkah 1: tombol "Cetak / PDF" -> pop up isi keterangan
-function printOrders(){
+async function printOrders(){
+  const mode=typeof orderListMode!=='undefined'?orderListMode:'REGULER';
+  if((mode==='INSTANSI'||mode==='ALL')&&typeof loadKgTracker==='function')await loadKgTracker();
   const c=collectPrintOrders();
   const sum=$('printNoteSummary');
   if(sum)sum.textContent=c.list.length+' order • Mode: '+c.scopeLabel+' • Filter: '+c.filterLabel+(c.dateFrom||c.dateTo?' • Tanggal: '+(c.dateFrom||'awal')+' s/d '+(c.dateTo||'sekarang'):'')+(c.q?' • Pencarian: '+c.q:'');
@@ -112,11 +114,17 @@ function renderOrdersPrint(note){
     </tr>`;
   }).join('')||'<tr><td colspan="8" style="text-align:center">Tidak ada order yang cocok.</td></tr>';
 
+  const showKg=scopeLabel!=='Reguler';
+  const kgRows=showKg&&Array.isArray(kgTrackerRows)?kgTrackerRows
+    .filter(r=>(!dateFrom||r.TANGGAL>=dateFrom)&&(!dateTo||r.TANGGAL<=dateTo))
+    .sort((a,b)=>b.TANGGAL.localeCompare(a.TANGGAL)||a.INSTANSI.localeCompare(b.INSTANSI)):[];
+  const kgTotal=kgRows.reduce((sum,r)=>sum+(Number(r.TOTAL_BERAT)||0),0);
+  const kgHtml=showKg?`<section class="kg-report"><h2>Rekap KG Tracker Instansi</h2><div class="kg-meta">${kgRows.length} catatan • Urutan tanggal terbaru ke terlama</div><table class="kg-table"><thead><tr><th style="width:34px">No</th><th style="width:100px">Tanggal</th><th style="width:115px">Instansi</th><th style="width:105px;text-align:right">Total Berat</th><th>Keterangan</th></tr></thead><tbody>${kgRows.map((r,i)=>`<tr><td class="center">${i+1}</td><td class="nowrap">${printEscape(typeof kgDateLabel==='function'?kgDateLabel(r.TANGGAL):r.TANGGAL)}</td><td><b>${printEscape(r.INSTANSI)}</b></td><td class="amount">${printEscape(typeof kgFormat==='function'?kgFormat(r.TOTAL_BERAT):r.TOTAL_BERAT)} KG</td><td class="kg-note">${printEscape(r.KETERANGAN||'—')}</td></tr>`).join('')||'<tr><td colspan="5" class="center">Tidak ada catatan KG pada rentang tanggal ini.</td></tr>'}</tbody></table><div class="kg-total">Total berat tercatat: ${typeof kgFormat==='function'?kgFormat(kgTotal):kgTotal} KG</div></section>`:'';
   openPrintDocument(
     'Daftar Order — Fortuna Laundry',
     `${list.length} order • Mode: ${scopeLabel} • Filter: ${filterLabel}${dateFrom||dateTo?' • Tanggal: '+(dateFrom||'awal')+' s/d '+(dateTo||'sekarang'):''}${q?' • Pencarian: '+q:''}`,
     `<table><thead><tr><th class="no">No</th><th>Order</th><th>Tanggal</th><th>Pelanggan</th><th>Paket</th><th>Metode Pembayaran</th><th>Status Pembayaran</th><th class="amount">Total</th></tr></thead><tbody>${rows}</tbody></table>
-    <div class="total">Total nominal: ${printMoney(list.reduce((s,o)=>s+(typeof getOrderTotalAmount==='function'?getOrderTotalAmount(o):(Number(String(o.TOTAL_TAGIHAN||'').replace(/[^0-9.-]/g,''))||0)),0))}</div>`,
+    <div class="total">Total nominal: ${printMoney(list.reduce((s,o)=>s+(typeof getOrderTotalAmount==='function'?getOrderTotalAmount(o):(Number(String(o.TOTAL_TAGIHAN||'').replace(/[^0-9.-]/g,''))||0)),0))}</div>${kgHtml}`,
     note
   );
 }
