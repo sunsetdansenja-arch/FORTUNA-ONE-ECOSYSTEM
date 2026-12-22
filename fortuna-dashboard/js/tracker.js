@@ -38,6 +38,20 @@ function getFilteredKgRows(){
   const from=$('kgDateFrom')?.value||'',to=$('kgDateTo')?.value||'',inst=$('kgInstitutionFilter')?.value||'ALL',sort=$('kgSort')?.value||'DESC';
   return [...kgTrackerRows].filter(r=>(!from||r.TANGGAL>=from)&&(!to||r.TANGGAL<=to)&&(inst==='ALL'||r.INSTANSI===inst)).sort((a,b)=>sort==='ASC'?a.TANGGAL.localeCompare(b.TANGGAL):b.TANGGAL.localeCompare(a.TANGGAL));
 }
+function getOrderKgReportRows(){
+  const from=$('orderDateFrom')?.value||'',to=$('orderDateTo')?.value||'';
+  return [...kgTrackerRows]
+    .filter(r=>(!from||r.TANGGAL>=from)&&(!to||r.TANGGAL<=to))
+    .sort((a,b)=>b.TANGGAL.localeCompare(a.TANGGAL)||a.INSTANSI.localeCompare(b.INSTANSI));
+}
+function renderOrderKgReport(){
+  const body=$('orderKgReportRows');if(!body)return;
+  const rows=getOrderKgReportRows();
+  const total=rows.reduce((sum,r)=>sum+r.TOTAL_BERAT,0);
+  if($('orderKgReportTotal'))$('orderKgReportTotal').textContent=kgFormat(total)+' KG';
+  if($('orderKgReportMeta'))$('orderKgReportMeta').textContent=rows.length+' catatan • Diurutkan berdasarkan tanggal terbaru • '+(orderListMode==='ALL'?'Semua order':orderListMode==='INSTANSI'?'Filter Instansi':'Filter Reguler')+(($('orderDateFrom')?.value||$('orderDateTo')?.value)?' • '+($('orderDateFrom')?.value||'awal')+' s/d '+($('orderDateTo')?.value||'sekarang'):'');
+  body.innerHTML=rows.length?rows.map(r=>'<tr class="border-t border-slate-100 align-top"><td class="px-3 py-2.5 text-xs whitespace-nowrap">'+esc(kgDateLabel(r.TANGGAL))+'</td><td class="px-3 py-2.5 text-xs font-bold">'+esc(r.INSTANSI)+'</td><td class="px-3 py-2.5 text-xs text-right font-extrabold tabular-nums whitespace-nowrap">'+kgFormat(r.TOTAL_BERAT)+' KG</td><td class="px-3 py-2.5 text-xs text-slate-600 whitespace-pre-wrap break-words">'+(r.KETERANGAN?esc(r.KETERANGAN):'—')+'</td></tr>').join(''):'<tr><td colspan="4" class="px-3 py-5 text-center text-xs text-slate-400">Tidak ada catatan KG pada rentang tanggal ini.</td></tr>';
+}
 function resetKgFilters(){['kgDateFrom','kgDateTo'].forEach(id=>{if($(id))$(id).value='';});if($('kgInstitutionFilter'))$('kgInstitutionFilter').value='ALL';if($('kgSort'))$('kgSort').value='DESC';renderKgTracker();}
 function renderKgTracker(){
   const totals=Object.fromEntries(KG_INSTITUTIONS.map(n=>[n,0]));let grand=0;
@@ -46,6 +60,7 @@ function renderKgTracker(){
   if($('kgRecordCount'))$('kgRecordCount').textContent=kgTrackerRows.length+' catatan tersimpan';
   KG_INSTITUTIONS.forEach(n=>{const e=$('kg-total-'+n);if(e)e.textContent=kgFormat(totals[n])+' KG';});
   const rows=getFilteredKgRows();
+  renderOrderKgReport();
   if($('kgHistoryCount'))$('kgHistoryCount').textContent=rows.length+' dari '+kgTrackerRows.length+' data • '+kgFormat(rows.reduce((sum,r)=>sum+r.TOTAL_BERAT,0))+' KG';
   if(!$('kgHistoryRows'))return;
   $('kgHistoryRows').innerHTML=rows.length?rows.map(r=>'<tr class="border-t border-slate-100 align-top"><td class="px-3 sm:px-4 py-3 text-sm whitespace-nowrap">'+esc(kgDateLabel(r.TANGGAL))+'</td><td class="px-3 sm:px-4 py-3 text-sm font-bold whitespace-nowrap">'+esc(r.INSTANSI)+'</td><td class="px-3 sm:px-4 py-3 text-sm text-right font-extrabold tabular-nums whitespace-nowrap">'+kgFormat(r.TOTAL_BERAT)+' KG</td><td class="px-3 sm:px-4 py-3 text-sm text-slate-600 whitespace-pre-wrap break-words min-w-[160px] max-w-[280px]">'+(r.KETERANGAN?esc(r.KETERANGAN):'<span class="text-slate-300">—</span>')+'</td><td class="px-3 sm:px-4 py-3 text-right whitespace-nowrap">'+(r.id!==null&&r.id!==''?'<button type="button" data-kg-delete="'+esc(String(r.id))+'" class="btn inline-flex items-center gap-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg px-3 py-2 text-xs font-extrabold" aria-label="Hapus catatan KG"><i class="fa-solid fa-trash-can"></i><span>Hapus</span></button>':'<span class="text-xs text-slate-400">ID tidak tersedia</span>')+'</td></tr>').join(''):'<tr><td colspan="5" class="px-4 py-8 text-center text-sm text-slate-400">Belum ada catatan KG.</td></tr>';
