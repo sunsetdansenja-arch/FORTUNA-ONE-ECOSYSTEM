@@ -34,6 +34,7 @@ function showOpsView(view){
     document.getElementById('orderModeAll')?.classList.toggle('active',orderListMode==='ALL');
     renderSummary();
     renderOrders();
+    if(typeof loadKgTracker==='function')loadKgTracker();
   }
 }
 
