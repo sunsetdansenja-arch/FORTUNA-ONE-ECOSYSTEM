@@ -45,6 +45,7 @@ function getOrderKgReportRows(){
     .sort((a,b)=>b.TANGGAL.localeCompare(a.TANGGAL)||a.INSTANSI.localeCompare(b.INSTANSI));
 }
 function renderOrderKgReport(){
+  const section=$('orderKgReport');if(section)section.classList.toggle('hidden',orderListMode==='REGULER');
   const body=$('orderKgReportRows');if(!body)return;
   const rows=getOrderKgReportRows();
   const total=rows.reduce((sum,r)=>sum+r.TOTAL_BERAT,0);
