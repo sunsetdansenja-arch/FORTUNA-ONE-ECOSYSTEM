@@ -33,7 +33,7 @@ function buildOrderExport() {
     orderRows.push([idx + 1, '#' + o.ORDER_ID, { d: day }, jenis, id.instansi || '', o.NAMA || '', String(o.NO_WA || ''), paket || '-', items.length, exportStatusSummary(items), methodLabel, pay, { m: getOrderTotalAmount(o) }]);
     items.forEach(i => itemRows.push(['#' + o.ORDER_ID, String(i.ITEM_ID || ''), { d: day }, jenis, id.instansi || '', o.NAMA || '', packageDisplayName(i.PAKET), exportNum(i.BERAT), getOrderUnit(o, i.PAKET), { m: receiptParseMoney(i.TAGIHAN) }, String(i.STATUS || '').toUpperCase(), methodLabel, pay]));
   });
-  const mode = orderMode === 'INSTANSI' ? 'instansi' : 'reguler';
+  const mode = orderMode === 'ALL' ? 'semua' : orderMode === 'INSTANSI' ? 'instansi' : 'reguler';
   const name = 'daftar-order-' + mode + (statusFilter !== 'ALL' ? '-' + statusFilter.toLowerCase() : '') + '-' + exportToday();
   return {
     name,
