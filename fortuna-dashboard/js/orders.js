@@ -342,7 +342,7 @@ function getVisibleOrders(){
   const q=($('search')?.value||'').toLowerCase();
   const dateFrom=$('orderDateFrom')?.value||'';
   const dateTo=$('orderDateTo')?.value||'';
-  const activeMode=orderMode;
+  const activeMode=orderListMode;
   const list=orders.filter(o=>{
     const items=o.items||[];
     const identity=getOrderType(o);
@@ -411,7 +411,7 @@ function renderOrders(){
 function toggleStatusFilter(filter,force=false){if(!force&&statusFilter===filter&&filter!=='ALL')statusFilter='ALL';else statusFilter=filter;document.querySelectorAll('.summary-filter').forEach(b=>b.classList.toggle('active',b.dataset.filter===statusFilter));renderOrders()}
 
 function renderSummary(){
-  const activeMode=orderMode;
+  const activeMode=orderListMode;
   const modeOrders=activeMode==='ALL'?orders:orders.filter(o=>getOrderType(o).type===activeMode);
   const counts={total:modeOrders.length,diterima:0,diproses:0,qc:0,siap:0,selesai:0};
   modeOrders.forEach(o=>(o.items||[]).forEach(i=>{
