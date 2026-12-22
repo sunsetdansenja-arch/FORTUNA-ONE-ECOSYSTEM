@@ -30,7 +30,7 @@ async function loadKgTracker(){
     renderKgTracker();
   }catch(e){
     console.error('KG Tracker read error:',e);
-    if($('kgHistoryRows'))$('kgHistoryRows').innerHTML='<tr><td colspan="3" class="px-4 py-8 text-center text-sm text-red-600">Gagal membaca data KG. Periksa webhook dan response n8n.</td></tr>';
+    if($('kgHistoryRows'))$('kgHistoryRows').innerHTML='<tr><td colspan="5" class="px-4 py-8 text-center text-sm text-red-600">Gagal membaca data KG. Periksa webhook dan response n8n.</td></tr>';
     toast('Gagal memuat KG Tracker: '+e.message,false);
   }finally{if(b)b.disabled=false;if(i)i.className='fa-solid fa-rotate-right mr-1';}
 }
@@ -43,7 +43,7 @@ function renderKgTracker(){
   const rows=[...kgTrackerRows].sort((a,b)=>b.TANGGAL.localeCompare(a.TANGGAL));
   if($('kgHistoryCount'))$('kgHistoryCount').textContent=rows.length+' data';
   if(!$('kgHistoryRows'))return;
-  $('kgHistoryRows').innerHTML=rows.length?rows.map(r=>'<tr class="border-t border-slate-100"><td class="px-4 py-3 text-sm whitespace-nowrap">'+esc(kgDateLabel(r.TANGGAL))+'</td><td class="px-4 py-3 text-sm font-bold">'+esc(r.INSTANSI)+'</td><td class="px-4 py-3 text-sm text-right font-extrabold tabular-nums">'+kgFormat(r.TOTAL_BERAT)+' KG</td><td class="px-4 py-3 text-right">'+(r.id!==null&&r.id!==''?'<button type="button" data-kg-delete="'+esc(String(r.id))+'" class="btn inline-flex items-center gap-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg px-3 py-2 text-xs font-extrabold" aria-label="Hapus catatan KG"><i class="fa-solid fa-trash-can"></i><span>Hapus</span></button>':'<span class="text-xs text-slate-400">ID tidak tersedia</span>')+'</td></tr>').join(''):'<tr><td colspan="4" class="px-4 py-8 text-center text-sm text-slate-400">Belum ada catatan KG.</td></tr>';
+  $('kgHistoryRows').innerHTML=rows.length?rows.map(r=>'<tr class="border-t border-slate-100"><td class="px-4 py-3 text-sm whitespace-nowrap">'+esc(kgDateLabel(r.TANGGAL))+'</td><td class="px-4 py-3 text-sm font-bold">'+esc(r.INSTANSI)+'</td><td class="px-4 py-3 text-sm text-right font-extrabold tabular-nums">'+kgFormat(r.TOTAL_BERAT)+' KG</td><td class="px-4 py-3 text-right">'+(r.id!==null&&r.id!==''?'<button type="button" data-kg-delete="'+esc(String(r.id))+'" class="btn inline-flex items-center gap-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg px-3 py-2 text-xs font-extrabold" aria-label="Hapus catatan KG"><i class="fa-solid fa-trash-can"></i><span>Hapus</span></button>':'<span class="text-xs text-slate-400">ID tidak tersedia</span>')+'</td></tr>').join(''):'<tr><td colspan="5" class="px-4 py-8 text-center text-sm text-slate-400">Belum ada catatan KG.</td></tr>';
 }
 async function deleteKgRecord(id){
   if(id===null||id===undefined||String(id).trim()===''){toast('ID catatan tidak ditemukan.',false);return;}
