@@ -207,12 +207,13 @@
         <label class="block"><span class="label">INSTANSI</span><select id="kg-instansi" class="input" required><option value="SECATA">SECATA</option><option value="SECABA">SECABA</option><option value="PUSPOMAD">PUSPOMAD</option><option value="DIKTUBASUS">DIKTUBASUS</option><option value="CABAREG">CABAREG</option></select></label>
         <label class="block"><span class="label">TOTAL BERAT (KG)</span><input id="kg-berat" class="input" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Contoh: 125.5" required></label>
         <label class="block"><span class="label">TANGGAL</span><input id="kg-tanggal" class="input" type="date" required></label>
+        <label class="block"><span class="label">KETERANGAN <span class="text-slate-400 font-normal">(OPSIONAL)</span></span><textarea id="kg-keterangan" class="input min-h-[84px] resize-y" rows="3" maxlength="500" placeholder="Contoh: total cucian shift pagi / catatan dari petugas"></textarea></label>
         <button id="kgSaveBtn" type="submit" class="btn w-full bg-[#0F5A47] text-white rounded-xl py-3 font-extrabold"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan Catatan</button>
       </form>
     </section>
     <section class="card overflow-hidden">
       <div class="p-4 border-b border-slate-100"><div class="flex items-center justify-between gap-3"><div><h3 class="font-extrabold text-lg">Riwayat Pencatatan</h3><p class="text-xs text-slate-500 mt-0.5">Data dari FORTUNA CATATAN KILOGRAM.</p></div><span id="kgHistoryCount" class="text-xs text-slate-400"></span></div></div>
-      <div class="overflow-x-auto"><table class="w-full min-w-[440px]"><thead class="bg-[#faf9f7]"><tr class="text-[10px] font-black text-slate-500"><th class="text-left px-4 py-3">TANGGAL</th><th class="text-left px-4 py-3">INSTANSI</th><th class="text-right px-4 py-3">TOTAL BERAT</th><th class="text-right px-4 py-3">AKSI</th></tr></thead><tbody id="kgHistoryRows"><tr><td colspan="4" class="px-4 py-8 text-center text-sm text-slate-400">Memuat data...</td></tr></tbody></table></div>
+      <div class="overflow-x-auto"><table class="w-full min-w-[560px]"><thead class="bg-[#faf9f7]"><tr class="text-[10px] font-black text-slate-500"><th class="text-left px-4 py-3">TANGGAL</th><th class="text-left px-4 py-3">INSTANSI</th><th class="text-right px-4 py-3">TOTAL BERAT</th><th class="text-left px-4 py-3">KETERANGAN</th><th class="text-right px-4 py-3">AKSI</th></tr></thead><tbody id="kgHistoryRows"><tr><td colspan="5" class="px-4 py-8 text-center text-sm text-slate-400">Memuat data...</td></tr></tbody></table></div>
     </section>
   </div>
 </section>
