@@ -21,7 +21,7 @@ function kgUnwrapRows(v){
   }
   return [];
 }
-function kgNormalizeRow(r){return {id:r?.id??r?.ID??null,INSTANSI:String(r?.INSTANSI??r?.instansi??r?.NAMA_INSTANSI??'').trim().toUpperCase(),TOTAL_BERAT:Number(String(r?.TOTAL_BERAT??r?.total_berat??r?.BERAT??'0').replace(',','.'))||0,TANGGAL:String(r?.TANGGAL??r?.tanggal??'').slice(0,10)};}
+function kgNormalizeRow(r){return {id:r?.id??r?.ID??null,INSTANSI:String(r?.INSTANSI??r?.instansi??r?.NAMA_INSTANSI??'').trim().toUpperCase(),TOTAL_BERAT:Number(String(r?.TOTAL_BERAT??r?.total_berat??r?.BERAT??'0').replace(',','.'))||0,TANGGAL:String(r?.TANGGAL??r?.tanggal??'').slice(0,10),KETERANGAN:String(r?.KETERANGAN??r?.keterangan??'').trim()};}
 async function loadKgTracker(){
   const b=$('kgRefreshBtn'),i=$('kgRefreshIcon');if(b)b.disabled=true;if(i)i.className='fa-solid fa-spinner fa-spin mr-1';
   try{
@@ -62,12 +62,12 @@ async function deleteKgRecord(id){
 }
 async function saveKgRecord(ev){
   ev.preventDefault();
-  const instansi=$('kg-instansi').value,berat=Number(String($('kg-berat').value).replace(',','.')),tanggal=$('kg-tanggal').value;
+  const instansi=$('kg-instansi').value,berat=Number(String($('kg-berat').value).replace(',','.')),tanggal=$('kg-tanggal').value,keterangan=String($('kg-keterangan')?.value||'').trim();
   if(!KG_INSTITUTIONS.includes(instansi)||!Number.isFinite(berat)||berat<=0||!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)){toast('Lengkapi instansi, berat, dan tanggal.',false);return;}
   const b=$('kgSaveBtn');b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin mr-1"></i>Menyimpan...';
   try{
-    await api('instansi_weight_save',{INSTANSI:instansi,TOTAL_BERAT:berat,TANGGAL:tanggal});
-    $('kg-berat').value='';toast('Catatan KG berhasil disimpan.');await loadKgTracker();
+    await api('instansi_weight_save',{INSTANSI:instansi,TOTAL_BERAT:berat,TANGGAL:tanggal,KETERANGAN:keterangan});
+    $('kg-berat').value='';if($('kg-keterangan'))$('kg-keterangan').value='';toast('Catatan KG berhasil disimpan.');await loadKgTracker();
   }catch(e){console.error('KG Tracker save error:',e);toast('Gagal menyimpan catatan: '+e.message,false);}
   finally{b.disabled=false;b.innerHTML='<i class="fa-solid fa-floppy-disk mr-1"></i>Simpan Catatan';}
 }
