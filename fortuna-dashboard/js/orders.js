@@ -405,6 +405,7 @@ function renderOrders(){
       </div></td>
     </tr>`;
   }).join('')||`<tr><td colspan="6" class="p-10 text-center text-slate-400">Belum ada order ${activeMode==='ALL'?'':activeMode.toLowerCase()}.</td></tr>`;
+  if(typeof renderOrderKgReport==='function')renderOrderKgReport();
   if(typeof updatePushFilteredButton==='function')updatePushFilteredButton();
 }
 
