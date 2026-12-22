@@ -282,3 +282,21 @@ document.addEventListener('click', e => { const open = EXPORT_MENU_IDS.map(id =>
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeExportMenu(); });
 window.addEventListener('scroll', closeExportMenu, true);
 window.addEventListener('resize', closeExportMenu);
+
+function buildKgExportData(){
+  const rows=getFilteredKgRows();
+  const from=$('kgDateFrom')?.value||'',to=$('kgDateTo')?.value||'',inst=$('kgInstitutionFilter')?.value||'ALL';
+  const total=rows.reduce((sum,r)=>sum+r.TOTAL_BERAT,0);
+  const suffix=[inst==='ALL'?'semua':inst,from||'awal',to||'sekarang'].join('_');
+  const sheet={title:'Riwayat KG',header:['Tanggal','Instansi','Total Berat (KG)','Keterangan'],rows:rows.map(r=>[kgDateLabel(r.TANGGAL),r.INSTANSI,r.TOTAL_BERAT,r.KETERANGAN||''])};
+  return {rows,total,sheet,name:'Laporan_KG_'+suffix};
+}
+function exportKgReport(format){
+  const data=buildKgExportData();
+  if(!data.rows.length){toast('Tidak ada data KG sesuai filter.',false);return;}
+  try{
+    if(format==='csv')exportDownload(new Blob([buildCsv(data.sheet)],{type:'text/csv;charset=utf-8'}),data.name+'.csv');
+    else exportDownload(buildXlsx([data.sheet]),data.name+'.xlsx');
+    toast(data.rows.length+' catatan KG diekspor.');
+  }catch(e){toast('Export KG gagal: '+e.message,false);}
+}
