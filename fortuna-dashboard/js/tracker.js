@@ -26,13 +26,46 @@ async function loadKgTracker(){
   const b=$('kgRefreshBtn'),i=$('kgRefreshIcon');if(b)b.disabled=true;if(i)i.className='fa-solid fa-spinner fa-spin mr-1';
   try{
     const response=await api('instansi_weight_read',{});
-    kgTrackerRows=kgUnwrapRows(response).map(kgNormalizeRow).filter(r=>KG_INSTITUTIONS.includes(r.INSTANSI)&&r.TANGGAL);
+    kgTrackerRows=kgUnwrapRows(response).map(kgNormalizeRow).filter(r=>KG_INSTITUTIONS.includes(r.INSTANSI)&&r.TANGGAL);kgTrackerLoaded=true;
     renderKgTracker();
   }catch(e){
     console.error('KG Tracker read error:',e);
     if($('kgHistoryRows'))$('kgHistoryRows').innerHTML='<tr><td colspan="5" class="px-4 py-8 text-center text-sm text-red-600">Gagal membaca data KG. Periksa webhook dan response n8n.</td></tr>';
     toast('Gagal memuat KG Tracker: '+e.message,false);
   }finally{if(b)b.disabled=false;if(i)i.className='fa-solid fa-rotate-right mr-1';}
+}
+let kgTrackerLoaded=false;
+let kgTrackerLoading=null;
+async function ensureOrderKgSummaryLoaded(force=false){
+  if(force)kgTrackerLoaded=false;
+  if(kgTrackerLoaded){renderOrderKgSummary();return;}
+  if(kgTrackerLoading){await kgTrackerLoading;return;}
+  kgTrackerLoading=api('instansi_weight_read',{}).then(response=>{
+    kgTrackerRows=kgUnwrapRows(response).map(kgNormalizeRow).filter(r=>KG_INSTITUTIONS.includes(r.INSTANSI)&&r.TANGGAL);
+    kgTrackerLoaded=true;
+    renderKgTracker();
+  }).catch(error=>{
+    console.error('Order KG summary read error:',error);
+    const breakdown=$('orderKgBreakdown');
+    if(breakdown)breakdown.innerHTML='<span class="text-xs text-amber-700">Ringkasan KG gagal dimuat. Daftar order tetap tersedia.</span>';
+  }).finally(()=>{kgTrackerLoading=null;});
+  await kgTrackerLoading;
+}
+function renderOrderKgSummary(){
+  const panel=$('orderKgSummary');
+  if(!panel)return;
+  const mode=typeof orderMode==='string'?orderMode:'REGULER';
+  const visible=mode==='INSTANSI'||mode==='ALL';
+  panel.classList.toggle('hidden',!visible);
+  if(!visible)return;
+  const from=$('orderDateFrom')?.value||'',to=$('orderDateTo')?.value||'';
+  const rows=kgTrackerRows.filter(r=>(!from||r.TANGGAL>=from)&&(!to||r.TANGGAL<=to));
+  const totals=Object.fromEntries(KG_INSTITUTIONS.map(name=>[name,0]));
+  rows.forEach(r=>{totals[r.INSTANSI]+=r.TOTAL_BERAT;});
+  const total=rows.reduce((sum,r)=>sum+r.TOTAL_BERAT,0);
+  if($('orderKgTotal'))$('orderKgTotal').textContent=kgFormat(total);
+  if($('orderKgPeriod'))$('orderKgPeriod').textContent=(from||to)?'Periode '+kgDateLabel(from||'')+' – '+kgDateLabel(to||''):'Semua periode • mengikuti tanggal pencatatan KG';
+  if($('orderKgBreakdown'))$('orderKgBreakdown').innerHTML=KG_INSTITUTIONS.map(name=>'<span class="rounded-lg border border-emerald-100 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700">'+name+' <b class="ml-1 text-emerald-800 tabular-nums">'+kgFormat(totals[name])+' KG</b></span>').join('');
 }
 function getFilteredKgRows(){
   const from=$('kgDateFrom')?.value||'',to=$('kgDateTo')?.value||'',inst=$('kgInstitutionFilter')?.value||'ALL',sort=$('kgSort')?.value||'DESC';
@@ -47,6 +80,7 @@ function renderKgTracker(){
   KG_INSTITUTIONS.forEach(n=>{const e=$('kg-total-'+n);if(e)e.textContent=kgFormat(totals[n])+' KG';});
   const rows=getFilteredKgRows();
   if($('kgHistoryCount'))$('kgHistoryCount').textContent=rows.length+' dari '+kgTrackerRows.length+' data • '+kgFormat(rows.reduce((sum,r)=>sum+r.TOTAL_BERAT,0))+' KG';
+  renderOrderKgSummary();
   if(!$('kgHistoryRows'))return;
   $('kgHistoryRows').innerHTML=rows.length?rows.map(r=>'<tr class="border-t border-slate-100 align-top"><td class="px-3 sm:px-4 py-3 text-sm whitespace-nowrap">'+esc(kgDateLabel(r.TANGGAL))+'</td><td class="px-3 sm:px-4 py-3 text-sm font-bold whitespace-nowrap">'+esc(r.INSTANSI)+'</td><td class="px-3 sm:px-4 py-3 text-sm text-right font-extrabold tabular-nums whitespace-nowrap">'+kgFormat(r.TOTAL_BERAT)+' KG</td><td class="px-3 sm:px-4 py-3 text-sm text-slate-600 whitespace-pre-wrap break-words min-w-[160px] max-w-[280px]">'+(r.KETERANGAN?esc(r.KETERANGAN):'<span class="text-slate-300">—</span>')+'</td><td class="px-3 sm:px-4 py-3 text-right whitespace-nowrap">'+(r.id!==null&&r.id!==''?'<button type="button" data-kg-delete="'+esc(String(r.id))+'" class="btn inline-flex items-center gap-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg px-3 py-2 text-xs font-extrabold" aria-label="Hapus catatan KG"><i class="fa-solid fa-trash-can"></i><span>Hapus</span></button>':'<span class="text-xs text-slate-400">ID tidak tersedia</span>')+'</td></tr>').join(''):'<tr><td colspan="5" class="px-4 py-8 text-center text-sm text-slate-400">Belum ada catatan KG.</td></tr>';
 }
