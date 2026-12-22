@@ -21,7 +21,7 @@ function showTab(tab){
   if(window.matchMedia('(max-width:899px)').matches)closeMobileDrawer();
 }
 
-function showOpsView(view){opsView=view;document.querySelectorAll('#ops-new,#ops-list').forEach(x=>x.classList.add('hidden'));$('ops-'+view).classList.remove('hidden');$('opsNavNew').classList.toggle('active',view==='new');$('opsNavList').classList.toggle('active',view==='list');if(view==='list'){renderSummary();renderOrders();if(orderMode==='INSTANSI'||orderMode==='ALL')ensureOrderKgSummaryLoaded();else renderOrderKgSummary();}}
+function showOpsView(view){opsView=view;document.querySelectorAll('#ops-new,#ops-list').forEach(x=>x.classList.add('hidden'));$('ops-'+view).classList.remove('hidden');$('opsNavNew').classList.toggle('active',view==='new');$('opsNavList').classList.toggle('active',view==='list');if(view==='list'){renderSummary();renderOrders();}}
 
 function toggleNav(){if(window.matchMedia('(max-width:899px)').matches)toggleMobileDrawer();else toggleSidebar()}
 
@@ -31,7 +31,7 @@ function closeMobileDrawer(){$('mobileDrawer')?.classList.remove('show');$('draw
 
 function toggleMobileDrawer(){if($('mobileDrawer')?.classList.contains('show'))closeMobileDrawer();else{$('mobileDrawer')?.classList.add('show');$('drawerBackdrop')?.classList.add('show');}}
 
-function refreshActiveTab(){const btn=$('globalRefreshBtn'),icon=$('globalRefreshIcon');if(btn)btn.disabled=true;if(icon)icon.className='fa-solid fa-spinner fa-spin mr-1';const active=document.querySelector('.tab:not(.hidden)')?.id;const done=active==='tab-deadline'?loadDeadline():active==='tab-expense'?loadExpense():active==='tab-finance'?loadFinance():active==='tab-kgtracker'?loadKgTracker():Promise.all([loadDashboard(),(orderMode==='INSTANSI'||orderMode==='ALL')?ensureOrderKgSummaryLoaded(true):Promise.resolve()]);Promise.resolve(done).finally(()=>{if(btn)btn.disabled=false;if(icon)icon.className='fa-solid fa-rotate-right mr-1'});}
+function refreshActiveTab(){const btn=$('globalRefreshBtn'),icon=$('globalRefreshIcon');if(btn)btn.disabled=true;if(icon)icon.className='fa-solid fa-spinner fa-spin mr-1';const active=document.querySelector('.tab:not(.hidden)')?.id;const done=active==='tab-deadline'?loadDeadline():active==='tab-expense'?loadExpense():active==='tab-finance'?loadFinance():active==='tab-kgtracker'?loadKgTracker():loadDashboard();Promise.resolve(done).finally(()=>{if(btn)btn.disabled=false;if(icon)icon.className='fa-solid fa-rotate-right mr-1'});}
 
 function closeModal(id){$(id).classList.remove('show');if(id==='previewModal'||id==='numpadModal'||id==='payModal')document.body.classList.remove('overflow-hidden')}
 
