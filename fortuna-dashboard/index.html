@@ -39,7 +39,6 @@
   <div class="mode-seg seg" role="group" aria-label="Mode order">
    <button id="orderModeRegular" type="button" onclick="selectOrderMode('REGULER')" class="order-mode-card active"><i class="fa-solid fa-user"></i><span>Reguler</span></button>
    <button id="orderModeInstitution" type="button" onclick="selectOrderMode('INSTANSI')" class="order-mode-card"><i class="fa-solid fa-building"></i><span>Instansi</span></button>
-   <button id="orderModeAll" type="button" onclick="selectOrderMode('ALL')" class="order-mode-card"><i class="fa-solid fa-layer-group"></i><span>Semua</span></button>
   </div>
  </div>
  <section id="ops-new" class="card p-4 md:p-6">
@@ -59,6 +58,7 @@
   </form>
  </section>
  <section id="ops-list" class="hidden space-y-3">
+  <div class="flex justify-end"><button id="orderModeAll" type="button" onclick="selectOrderMode('ALL')" class="order-mode-card"><i class="fa-solid fa-layer-group"></i><span>Semua</span></button></div>
   <div class="grid grid-cols-3 lg:grid-cols-6 gap-2.5">
    <button onclick="toggleStatusFilter('ALL')" data-filter="ALL" class="summary-filter card p-3 text-left"><div class="text-[10px] font-black text-slate-500">TOTAL ORDER</div><div id="sum-total" class="text-xl font-black mt-0.5">0</div></button>
    <button onclick="toggleStatusFilter('DITERIMA')" data-filter="DITERIMA" class="summary-filter card p-3 text-left"><div class="text-[10px] font-black text-red-600">DITERIMA</div><div id="sum-diterima" class="text-xl font-black mt-0.5">0</div></button>
@@ -305,6 +305,7 @@
 <script>
 let orderMode='REGULER';
 function selectOrderMode(mode){
+  if(mode==='ALL'&&$('ops-new')&&!$('ops-new').classList.contains('hidden'))return;
   orderMode=mode;
   document.querySelectorAll('.order-mode-card').forEach(x=>x.classList.remove('active','border-[#0F5A47]','bg-emerald-50'));
   const el=mode==='INSTANSI'?document.getElementById('orderModeInstitution'):mode==='ALL'?document.getElementById('orderModeAll'):document.getElementById('orderModeRegular');
