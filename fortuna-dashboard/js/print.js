@@ -55,12 +55,12 @@ function collectPrintOrders(){
   const q=String($('search')?.value||'').trim().toLowerCase();
   const dateFrom=$('orderDateFrom')?.value||'';
   const dateTo=$('orderDateTo')?.value||'';
-  const activeMode=typeof orderMode!=='undefined'&&orderMode==='INSTANSI'?'INSTANSI':'REGULER';
+  const activeMode=typeof orderMode!=='undefined'?orderMode:'REGULER';
   const list=(orders||[]).filter(o=>{
     const items=o.items||[];
     const identity=typeof getOrderType==='function'?getOrderType(o):{type:'REGULER',instansi:''};
     const orderDate=typeof orderDateFilterValue==='function'?orderDateFilterValue(o):'';
-    const matchesMode=identity.type===activeMode;
+    const matchesMode=activeMode==='ALL'||identity.type===activeMode;
     const matchesStatus=statusFilter==='ALL'||items.some(i=>String(i.STATUS||'').toUpperCase()===statusFilter);
     const matchesSearch=(String(o.ORDER_ID||'')+' '+identity.type+' '+identity.instansi+' '+String(o.NAMA||'')+' '+String(o.PAKET||'')+' '+items.map(i=>i.PAKET).join(' ')).toLowerCase().includes(q);
     const matchesDate=(!dateFrom||(orderDate&&orderDate>=dateFrom))&&(!dateTo||(orderDate&&orderDate<=dateTo));
@@ -68,7 +68,7 @@ function collectPrintOrders(){
   });
 
   const filterLabel=statusFilter==='ALL'?'Semua status':statusFilter;
-  const modeLabel=activeMode==='INSTANSI'?'Instansi':'Reguler';
+  const modeLabel=activeMode==='ALL'?'Semua (Reguler + Instansi)':activeMode==='INSTANSI'?'Instansi':'Reguler';
   const instansiNames=[...new Set(list.map(o=>typeof getOrderType==='function'?getOrderType(o).instansi:'').filter(Boolean))];
   const scopeLabel=activeMode==='INSTANSI'&&instansiNames.length?instansiNames.join(', '):modeLabel;
   return {list,q,dateFrom,dateTo,filterLabel,scopeLabel};
