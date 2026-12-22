@@ -242,7 +242,7 @@ function draftOrder(e){
     NAMA:$('f-nama').value.trim(),
     NO_WA:$('f-wa').value.trim(),
     METODE_TRANSAKSI:$('f-payment').value,
-    JENIS_ORDER:orderMode,
+    JENIS_ORDER:orderMode==='INSTANSI'?'INSTANSI':'REGULER',
     NAMA_INSTANSI:orderMode==='INSTANSI'?$('f-instansi').value:'',
     items:rows.map(row=>({
       PAKET:packageNameFromRow(row),
@@ -342,12 +342,12 @@ function getVisibleOrders(){
   const q=($('search')?.value||'').toLowerCase();
   const dateFrom=$('orderDateFrom')?.value||'';
   const dateTo=$('orderDateTo')?.value||'';
-  const activeMode=orderMode==='INSTANSI'?'INSTANSI':'REGULER';
+  const activeMode=orderMode;
   const list=orders.filter(o=>{
     const items=o.items||[];
     const identity=getOrderType(o);
     const orderDate=orderDateFilterValue(o);
-    const matchesMode=identity.type===activeMode;
+    const matchesMode=activeMode==='ALL'||identity.type===activeMode;
     const matchesStatus=statusFilter==='ALL'||items.some(i=>String(i.STATUS||'').toUpperCase()===statusFilter);
     const matchesSearch=(o.ORDER_ID+' '+identity.type+' '+identity.instansi+' '+o.NAMA+' '+o.PAKET+' '+items.map(i=>i.PAKET).join(' ')).toLowerCase().includes(q);
     const matchesDate=(!dateFrom||(orderDate&&orderDate>=dateFrom))&&(!dateTo||(orderDate&&orderDate<=dateTo));
@@ -357,7 +357,7 @@ function getVisibleOrders(){
 }
 function renderOrders(){
   const {list,dateFrom,dateTo,activeMode}=getVisibleOrders();
-  $('orderCount').textContent=list.length+' order'+(statusFilter!=='ALL'?' • filter '+statusFilter:'')+((dateFrom||dateTo)?' • tanggal '+(dateFrom||'awal')+' s/d '+(dateTo||'sekarang'):'')+' • '+activeMode;
+  $('orderCount').textContent=list.length+' order'+(statusFilter!=='ALL'?' • filter '+statusFilter:'')+((dateFrom||dateTo)?' • tanggal '+(dateFrom||'awal')+' s/d '+(dateTo||'sekarang'):'')+' • '+(activeMode==='ALL'?'SEMUA':activeMode);
   $('orderRows').innerHTML=list.map(o=>{
     const identity=getOrderType(o);
     const unpaid=o.STATUS_PEMBAYARAN==='BELUM LUNAS';
@@ -404,15 +404,15 @@ function renderOrders(){
         ${!allDone&&itemActions?'<div class="order-action-status">'+pushAll+itemActions+'</div>':''}
       </div></td>
     </tr>`;
-  }).join('')||`<tr><td colspan="6" class="p-10 text-center text-slate-400">Belum ada order ${activeMode.toLowerCase()}.</td></tr>`;
+  }).join('')||`<tr><td colspan="6" class="p-10 text-center text-slate-400">Belum ada order ${activeMode==='ALL'?'':activeMode.toLowerCase()}.</td></tr>`;
   if(typeof updatePushFilteredButton==='function')updatePushFilteredButton();
 }
 
 function toggleStatusFilter(filter,force=false){if(!force&&statusFilter===filter&&filter!=='ALL')statusFilter='ALL';else statusFilter=filter;document.querySelectorAll('.summary-filter').forEach(b=>b.classList.toggle('active',b.dataset.filter===statusFilter));renderOrders()}
 
 function renderSummary(){
-  const activeMode=orderMode==='INSTANSI'?'INSTANSI':'REGULER';
-  const modeOrders=orders.filter(o=>getOrderType(o).type===activeMode);
+  const activeMode=orderMode;
+  const modeOrders=activeMode==='ALL'?orders:orders.filter(o=>getOrderType(o).type===activeMode);
   const counts={total:modeOrders.length,diterima:0,diproses:0,qc:0,siap:0,selesai:0};
   modeOrders.forEach(o=>(o.items||[]).forEach(i=>{
     const s=String(i.STATUS||'').toLowerCase();
