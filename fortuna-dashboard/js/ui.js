@@ -21,7 +21,21 @@ function showTab(tab){
   if(window.matchMedia('(max-width:899px)').matches)closeMobileDrawer();
 }
 
-function showOpsView(view){opsView=view;document.querySelectorAll('#ops-new,#ops-list').forEach(x=>x.classList.add('hidden'));$('ops-'+view).classList.remove('hidden');$('opsNavNew').classList.toggle('active',view==='new');$('opsNavList').classList.toggle('active',view==='list');if(view==='list'){renderSummary();renderOrders();}}
+function showOpsView(view){
+  opsView=view;
+  document.querySelectorAll('#ops-new,#ops-list').forEach(x=>x.classList.add('hidden'));
+  $('ops-'+view).classList.remove('hidden');
+  $('opsNavNew').classList.toggle('active',view==='new');
+  $('opsNavList').classList.toggle('active',view==='list');
+  document.querySelector('.ops-toolbar .mode-seg')?.classList.toggle('hidden',view==='list');
+  if(view==='list'){
+    document.getElementById('orderListInstitution')?.classList.toggle('active',orderMode==='INSTANSI');
+    document.getElementById('orderListRegular')?.classList.toggle('active',orderMode==='REGULER');
+    document.getElementById('orderModeAll')?.classList.toggle('active',orderMode==='ALL');
+    renderSummary();
+    renderOrders();
+  }
+}
 
 function toggleNav(){if(window.matchMedia('(max-width:899px)').matches)toggleMobileDrawer();else toggleSidebar()}
 
