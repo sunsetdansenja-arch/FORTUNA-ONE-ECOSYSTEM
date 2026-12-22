@@ -307,13 +307,13 @@ let orderMode='REGULER';
 function selectOrderMode(mode){
   orderMode=mode;
   document.querySelectorAll('.order-mode-card').forEach(x=>x.classList.remove('active','border-[#0F5A47]','bg-emerald-50'));
-  const el=mode==='INSTANSI'?document.getElementById('orderModeInstitution'):document.getElementById('orderModeRegular');
+  const el=mode==='INSTANSI'?document.getElementById('orderModeInstitution'):mode==='ALL'?document.getElementById('orderModeAll'):document.getElementById('orderModeRegular');
   el?.classList.add('active','border-[#0F5A47]','bg-emerald-50');
   const inst=$('institutionField');
   const subtitle=$('orderFormSubtitle');
   const label=$('packageLabel');
   if(inst) inst.classList.toggle('hidden',mode!=='INSTANSI');
-  if(subtitle) subtitle.textContent=mode==='INSTANSI'?'Order khusus instansi. Harga item mengikuti tarif instansi.':'Order pelanggan umum.';
+  if(subtitle) subtitle.textContent=mode==='INSTANSI'?'Order khusus instansi. Harga item mengikuti tarif instansi.':mode==='ALL'?'Tampilan Semua: order reguler dan instansi. Order baru tetap dibuat sebagai reguler.':'Order pelanggan umum.';
   if(label) label.textContent=mode==='INSTANSI'?'ITEM':'PAKET';
   const rows=$('packageRows');
   if(rows) rows.innerHTML='';
