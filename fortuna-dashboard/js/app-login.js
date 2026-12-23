@@ -35,7 +35,8 @@ function appLoginSubmit() {
     const target = appLoginPendingTab || 'ops';
     appLoginPendingTab = '';
     if (typeof finUnlocked !== 'undefined') finUnlocked = true;
-    showTab(target);
+    if (target === 'ops-list') { showTab('ops'); showOpsView('list'); }
+    else showTab(target);
     return;
   }
   const error = document.getElementById('appLoginError');
