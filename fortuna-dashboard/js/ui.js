@@ -1,10 +1,12 @@
 // Fortuna Laundry — ui module
 
 function showTab(tab){
-  // Tab Finance dikunci PIN: setiap kali dibuka harus memasukkan PIN lagi.
-  if(tab==='finance'&&!finUnlocked){openFinancePin();return;}
-  if(tab!=='finance'&&finUnlocked)lockFinance();
-  const cur=['deadline','expense','finance','kgtracker'].includes(tab)?tab:'ops';
+  const target=['deadline','expense','finance','kgtracker'].includes(tab)?tab:'ops';
+  if(target!=='ops'&&typeof appLoginUnlocked!=='undefined'&&!appLoginUnlocked){appLoginRequest(target);return;}
+  // Finance tetap membersihkan data saat ditinggalkan; akses PIN mengikuti gate utama 8880.
+  if(target==='finance'&&typeof finUnlocked!=='undefined')finUnlocked=true;
+  if(target!=='finance'&&typeof finUnlocked!=='undefined'&&finUnlocked)lockFinance();
+  const cur=target;
   const wasFinance=!$('tab-finance').classList.contains('hidden');
   document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));
   $('tab-'+cur).classList.remove('hidden');
@@ -58,3 +60,4 @@ restorePrinter();
 loadDashboard(true);
 loadDeadline();
 showTab('ops');
+showOpsView('new');
