@@ -21,7 +21,7 @@ function appLoginKey(key) {
   const error = document.getElementById('appLoginError');
   if (key === 'C') appLoginValue = '';
   else if (key === 'BACK') appLoginValue = appLoginValue.slice(0, -1);
-  else if (/^\\d$/.test(key) && appLoginValue.length < 4) appLoginValue += key;
+  else if (/^\d$/.test(key) && appLoginValue.length < 4) appLoginValue += key;
   if (error) error.textContent = '';
   appLoginRender();
   if (appLoginValue.length === 4) appLoginSubmit();
@@ -46,7 +46,7 @@ function appLoginSubmit() {
 function appLoginKeyboard(event) {
   const gate = document.getElementById('appLoginGate');
   if (!gate || gate.style.display === 'none') return;
-  if (/^\\d$/.test(event.key)) { appLoginKey(event.key); event.preventDefault(); }
+  if (/^\d$/.test(event.key)) { appLoginKey(event.key); event.preventDefault(); }
   else if (event.key === 'Backspace') { appLoginKey('BACK'); event.preventDefault(); }
   else if (event.key === 'Escape') { appLoginKey('C'); event.preventDefault(); }
 }
