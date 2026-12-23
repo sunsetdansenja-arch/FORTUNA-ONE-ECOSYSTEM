@@ -24,6 +24,7 @@ function showTab(tab){
 }
 
 function showOpsView(view){
+  if(view==='list'&&typeof appLoginUnlocked!=='undefined'&&!appLoginUnlocked){appLoginRequest('ops-list');return;}
   opsView=view;
   document.querySelectorAll('#ops-new,#ops-list').forEach(x=>x.classList.add('hidden'));
   $('ops-'+view).classList.remove('hidden');
