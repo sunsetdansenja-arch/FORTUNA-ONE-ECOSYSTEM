@@ -2,7 +2,7 @@
 
 function showTab(tab){
   const target=['deadline','expense','finance','kgtracker'].includes(tab)?tab:'ops';
-  if(target!=='ops'&&typeof appLoginUnlocked!=='undefined'&&!appLoginUnlocked){appLoginRequest(target);return;}
+  if(target!=='ops'&&typeof appLoginAuthorizedTab!=='undefined'){if(appLoginAuthorizedTab!==target){appLoginRequest(target);return;}appLoginAuthorizedTab='';}
   // Finance tetap membersihkan data saat ditinggalkan; akses PIN mengikuti gate utama 8880.
   if(target==='finance'&&typeof finUnlocked!=='undefined')finUnlocked=true;
   if(target!=='finance'&&typeof finUnlocked!=='undefined'&&finUnlocked)lockFinance();
@@ -24,7 +24,7 @@ function showTab(tab){
 }
 
 function showOpsView(view){
-  if(view==='list'&&typeof appLoginUnlocked!=='undefined'&&!appLoginUnlocked){appLoginRequest('ops-list');return;}
+  if(view==='list'&&typeof appLoginAuthorizedTab!=='undefined'){if(appLoginAuthorizedTab!=='ops-list'){appLoginRequest('ops-list');return;}appLoginAuthorizedTab='';}
   opsView=view;
   document.querySelectorAll('#ops-new,#ops-list').forEach(x=>x.classList.add('hidden'));
   $('ops-'+view).classList.remove('hidden');
