@@ -1,5 +1,5 @@
-// Fortuna Dashboard access gate: Order Baru stays public; other tabs require PIN 8880 per page session.
-const APP_LOGIN_PIN = '8880';
+// Fortuna Dashboard access gate: Order Baru stays public; other tabs require PIN 3288 per page session.
+const APP_LOGIN_PIN = '3288';
 let appLoginValue = '';
 let appLoginAuthorizedTab = '';
 let appLoginPendingTab = '';
