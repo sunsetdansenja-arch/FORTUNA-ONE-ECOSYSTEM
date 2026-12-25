@@ -15,7 +15,7 @@ function showTab(tab){
   else if(cur==='expense')loadExpense();
   else if(cur==='finance'){if(wasFinance)loadFinance();else finOpen();}
   else if(cur==='kgtracker')loadKgTracker();
-  else showOpsView(opsView||'new');
+  else showOpsView('new');
   document.querySelectorAll('.navbtn,.bnav-btn').forEach(x=>x.classList.remove('nav-active'));
   document.querySelectorAll('[data-tab="'+cur+'"]').forEach(x=>x.classList.add('nav-active'));
   $('globalDeadlineTray')?.classList.toggle('hidden',cur==='deadline');
