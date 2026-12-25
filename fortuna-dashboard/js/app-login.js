@@ -30,7 +30,6 @@ function appLoginSubmit() {
     appLoginAuthorizedTab = appLoginPendingTab || 'ops';
     const gate = document.getElementById('appLoginGate');
     if (gate) gate.style.display = 'none';
-    document.removeEventListener('keydown', appLoginKeyboard);
     const target = appLoginPendingTab || 'ops';
     appLoginPendingTab = '';
     if (target === 'ops-list') { showTab('ops'); showOpsView('list'); }
