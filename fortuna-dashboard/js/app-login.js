@@ -1,13 +1,12 @@
 // Fortuna Dashboard access gate: Order Baru stays public; other tabs require PIN 8880 per page session.
 const APP_LOGIN_PIN = '8880';
 let appLoginValue = '';
-let appLoginUnlocked = false;
+let appLoginAuthorizedTab = '';
 let appLoginPendingTab = '';
 function appLoginRender() {
   document.querySelectorAll('#appLoginDots .login-dot').forEach((dot, i) => dot.classList.toggle('on', i < appLoginValue.length));
 }
 function appLoginRequest(tab) {
-  if (appLoginUnlocked) return false;
   appLoginPendingTab = tab;
   appLoginValue = '';
   const gate = document.getElementById('appLoginGate');
@@ -28,13 +27,12 @@ function appLoginKey(key) {
 }
 function appLoginSubmit() {
   if (appLoginValue === APP_LOGIN_PIN) {
-    appLoginUnlocked = true;
+    appLoginAuthorizedTab = appLoginPendingTab || 'ops';
     const gate = document.getElementById('appLoginGate');
     if (gate) gate.style.display = 'none';
     document.removeEventListener('keydown', appLoginKeyboard);
     const target = appLoginPendingTab || 'ops';
     appLoginPendingTab = '';
-    if (typeof finUnlocked !== 'undefined') finUnlocked = true;
     if (target === 'ops-list') { showTab('ops'); showOpsView('list'); }
     else showTab(target);
     return;
